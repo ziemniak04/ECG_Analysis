@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
+from src.false_alarm_panel import render_false_alarm_panel
 from src.ml import inference as inf
 from src.ml import viewer as vw
 from src.ml.data import ROOT
@@ -418,3 +419,10 @@ with st.expander("About the model"):
         "The filtering and normalisation are the same as in training. This is a prototype "
         "from a university project and not a medical device."
     )
+
+render_false_alarm_panel(
+    analysis=a,
+    model_name=model_name,
+    local_record_path=examples[choice] if source_mode == "Local record" else None,
+    uploaded_record=data if source_mode == "Upload" and uploads and not csvs else None,
+)
