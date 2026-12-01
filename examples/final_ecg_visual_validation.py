@@ -7,6 +7,8 @@ from pathlib import Path
 import argparse
 import hashlib
 import json
+from os.path import relpath
+from urllib.parse import quote
 import numpy as np
 import matplotlib
 matplotlib.use('Agg')
@@ -105,7 +107,7 @@ def run(output_dir=Path('results/preprocessing/final_visual_validation'),report_
                 f'MIT-BIH record {rid} | 360 Hz | 10–20 s | expert heartbeat symbols',
                 annotations=indices,annotation_symbols=comparison.annotation_symbols)
             paths=save_figure(fig,f'mitbih_{rid}_stages',output_dir)
-            caption=f'MIT-BIH {rid}, oba oryginalne kanały, 10–20 s. Czerwone punkty i symbole wskazują niezmienione pozycje eksperckich adnotacji. Raw i filtered mają wspólne granice amplitudy w mV; Z-score jest bezwymiarowy, liczony na całym nagraniu przed wyborem fragmentu.'
+            caption=f'MIT-BIH {rid}, both original leads, 10–20 s. Red markers and symbols show the unchanged expert annotation positions. The raw and filtered signals share amplitude limits in mV. Dimensionless Z-scores are computed on the full recording before selecting the excerpt.'
             entries.append({'kind':'mit_stages','record_id':rid,'paths':paths,'caption':caption,
                             'channel_names':list(record.channel_names),'sampling_frequency':360,
                             'start_sample':comparison.start_sample,'stop_sample_exclusive':comparison.stop_sample,
@@ -150,7 +152,7 @@ def run(output_dir=Path('results/preprocessing/final_visual_validation'),report_
         paths=save_figure(fig,'mitbih_aami_heartbeat_examples',output_dir)
         beat_meta={code:{k:v for k,v in beat.items() if k!='X'} for code,beat in beats.items()}
         entries.append({'kind':'mit_beats','paths':paths,'examples':beat_meta,
-            'caption':'Po jednym rzeczywistym wyeksportowanym uderzeniu N/S/V/F/Q, oba kanały w oryginalnej kolejności. Linia t=0 oznacza pozycję adnotacji, nie automatycznie wyznaczony nowy R-peak. Q pokazuje konkretny zachowany symbol, nie całą heterogeniczną klasę. Okna [p−90,p+162) mają 252 próbki przy 360 Hz.'})
+            'caption':'One exported beat per class (N/S/V/F/Q), with both leads in their original order. The line at t=0 marks the expert annotation position. Q illustrates the selected symbol only. The [p−90,p+162) windows contain 252 samples at 360 Hz.'})
         metadata=load_ptb_metadata()
         for item in select_pilot(metadata,per_class=1):
             eid=item['ecg_id'];code=item['label'];row=ptb_rows[eid]
@@ -172,7 +174,7 @@ def run(output_dir=Path('results/preprocessing/final_visual_validation'),report_
                 'patient_id':item['patient_id'],'strat_fold':item['strat_fold'],'paths':paths,
                 'original_scp_statements':item['original_scp_statements'],'displayed_leads':list(leads),
                 'export_sha256':row['sha256'],'source_hashes':loaded.source_hashes,
-                'caption':f'PTB-XL ecg_id={eid}, {code} ({RHYTHM_NAMES[code]}), odprowadzenia II/V1/V5. Etykieta wynika z jedynego kodu rytmu spośród wszystkich 12, nie z oceny wykresu. Całe 10 s, filtrowanie 0,5–45 Hz bez notch i Z-score per rekord/per lead; wynik identyczny z gotowym eksportem.'})
+                'caption':f'PTB-XL ecg_id={eid}, {code} ({RHYTHM_NAMES[code]}), leads II/V1/V5. The label is the only one of the 12 rhythm codes present in the metadata. The complete 10 s use 0.5–45 Hz filtering without a notch and Z-score per recording and lead. The result matches the saved export.'})
             selected[code]={'identity':item,'X':archive['X'],'channels':loaded.channel_names}
         fig,axes=plt.subplots(4,2,sharex=True,figsize=(14.4,9.3),layout='constrained')
         for row,code in enumerate(('SR','AFIB','STACH','SBRAD')):
@@ -187,7 +189,7 @@ def run(output_dir=Path('results/preprocessing/final_visual_validation'),report_
         paths=save_figure(fig,'ptbxl_four_rhythm_examples',output_dir)
         entries.append({'kind':'ptb_overview','paths':paths,
             'examples':{code:example['identity'] for code,example in selected.items()},
-            'caption':'Cztery etykiety rytmu PTB-XL, po jednym rzeczywistym 10-sekundowym rekordzie, odprowadzenia II i V1. Wykresy pokazują dokładne tablice gotowego eksportu po filtracji i Z-score. Nie jest to diagnoza, estymacja jakości klasyfikacji ani dowód reprezentatywności populacji.'})
+            'caption':'Four PTB-XL rhythm labels, with one original 10-second recording per label and leads II and V1. The plots show the exported arrays after filtering and Z-score normalization. These examples illustrate waveforms and cannot establish diagnostic accuracy or population representativeness.'})
     # Data-source provenance includes exact SHA256 for every source used.
     source_hashes={}
     mit_sources=mit_manifest['source_files_sha256']
@@ -212,25 +214,27 @@ def run(output_dir=Path('results/preprocessing/final_visual_validation'),report_
         'prior_files_preserved':len(protected),'preservation':'size and mtime unchanged; selected exports/sources SHA256 match existing manifests',
         'code_sha256':{str(p):sha256_file(p) for p in [Path(__file__),Path('src/preprocessing.py'),Path('src/preprocessing_comparison.py'),Path('src/ptbxl_rhythm.py')]}}
     write_new_json(output_dir/'visual_validation_manifest.json',result)
-    report=['# Finalna wizualna walidacja preprocessingu ECG\n',
-        'Wyłącznie rzeczywiste, lokalne MIT-BIH i PTB-XL. Nowe figury demonstracyjne; nie zmieniono danych, metod preprocessingu ani wcześniejszych raportów. Nie pobierano danych i nie trenowano modeli.\n',
-        '## Metoda i wybór przykładów\n',
-        'MIT-BIH: pełne nagranie przetworzono istniejącym compare_recording, potem wycięto 10–20 s. Z-score jest liczony per nagranie i kanał, dlatego 10-sekundowy fragment nie musi mieć średniej 0 i std 1. Uderzenia skopiowano bez zmian z wyeksportowanych NPZ; wybrano pierwsze kompletne okno po 10 s dla każdej klasy według kolejności rekordów 100,200,208,102. Każdy symbol i pozycję sprawdzono w oryginalnym .atr i istniejącym mapowaniu AAMI.\n',
-        'PTB-XL: pierwszy kwalifikujący się ecg_id każdej klasy, dokładnie jeden kod spośród wszystkich 12 rozpoznanych kodów rytmu. Nie wybierano rekordu według wyglądu ani likelihood. NaN/brak kodu nie oznacza SR; zero score może oznaczać nieznaną pewność. Odczyt przez WFDB, walidowane filtrowanie i normalizacja; przeliczony wynik float32 jest identyczny z gotowym eksportem. Oryginalne SCP, ID i foldy są w manifeście.\n',
-        'Filtry: istniejące Butterworth SOS 0,5 Hz high-pass / 45 Hz low-pass, rząd 4, zero-phase offline. Notch wyłączony; 50/60 Hz jest na lub ponad Nyquistem przy 100 Hz. Normalizacja Z-score niezależna per rekord/per lead; bez wspólnych parametrów z innych pacjentów.\n',
-        'Reguła wyboru jest deterministyczna i służy ilustracji. Pojedynczy przykład nie jest statystycznie reprezentatywną próbką klasy, oceną skuteczności ani potwierdzeniem rozpoznania klinicznego.\n',
-        '## Figury i podpisy\n']
+    report=['# Final visual validation of ECG preprocessing\n',
+        'The figures use original local recordings from MIT-BIH and PTB-XL. The data, preprocessing methods and earlier reports were preserved. No data downloads or model training were required.\n',
+        '## Methods and example selection\n',
+        'MIT-BIH: The existing compare_recording workflow processed the entire recording before extracting the 10–20 s excerpt. Z-scores use per-recording, per-lead statistics, so the excerpt may have a nonzero mean and a standard deviation other than one. The examples use unchanged NPZ beat windows. For each class, the first complete window after 10 s was selected in record order 100, 200, 208, 102. Each symbol and position was verified against the original .atr and existing AAMI mapping.\n',
+        'PTB-XL: The lowest eligible ecg_id per class was selected by requiring exactly one of the 12 recognized rhythm codes. Selection did not use waveform appearance or likelihood. Missing codes do not imply SR, and zero can represent unknown confidence. WFDB loading, filtering and normalization reproduced the saved float32 export exactly. The manifest includes the original SCP codes, IDs and folds.\n',
+        'Filters: Existing fourth-order zero-phase SOS Butterworth high-pass (0.5 Hz) and low-pass (45 Hz) filters were applied offline. The notch was disabled because 50/60 Hz reaches or exceeds Nyquist at 100 Hz. Z-score statistics are independent for each recording and lead.\n',
+        'Selection is deterministic and illustrative. An individual example cannot establish class representativeness, classifier performance or a clinical diagnosis.\n',
+        '## Figures and captions\n']
     for number,entry in enumerate(entries,1):
-        report += [f"### Rysunek {number}\n",entry['caption']+'\n',f"![Rysunek {number}: {entry['kind']}]({entry['paths'][0]})\n",f"[Wektorowy PDF]({entry['paths'][1]})\n"]
-    report += ['## Wizualna walidacja i ograniczenia\n',
-        'W każdej parze raw/filtered użyto wspólnych granic osi amplitudy i tej samej osi czasu. Redukcja składowych wolnozmiennych i wysokoczęstotliwościowych może zmieniać amplitudę oraz kształt przebiegu. Z-score zmienia skalę i offset; nie jest dodatkowym filtrem. Dla pełnych 10 s PTB-XL statystyki są per lead; dla fragmentu MIT-BIH wynik odnosi się do całego nagrania.\n',
-        'Markery MIT-BIH i początek względnej osi okna pozostają dokładnie w pozycjach eksperckich. Nie szukano nowych R-peaków ani nie przesuwano sygnału. Zero-phase nie dodaje stałego opóźnienia filtru, ale nie gwarantuje, że wszystkie lokalne ekstrema surowego przebiegu zachowają dokładnie ten sam kształt lub indeks po filtracji.\n',
-        'Q jest heterogeniczną grupą AAMI; jeśli wybrany symbol to /, jest to uderzenie stymulowane, nie przykład każdego rodzaju unknown. N nie oznacza zdrowego pacjenta. F to grupa fusion beat, nie migotanie przedsionków. AFIB/STACH/SBRAD są etykietami całego rekordu PTB-XL i nie zastępują klas uderzeń. Oznaczenia są potwierdzone metadanymi/adnotacjami, nie rozpoznawane na podstawie wizualnej morfologii.\n',
-        'Filtracja offline może mieć efekty brzegowe, usuwać informacje o amplitudzie i subtelnej morfologii; wizualna kontrola nie dowodzi zachowania wszystkich P/QRS/T ani przydatności klinicznej. Sygnały 100 Hz nie zawierają całej informacji dostępnej przy 500 Hz. Nie wykonano delineacji fal ani oceny medycznej.\n',
-        '## Odtwarzanie i artefakty\n',
-        'PNG: 400 dpi; dodatkowo PDF z osadzonymi fontami i wektorowymi przebiegami. Osie i jednostki w języku angielskim do wykorzystania w publikacji. Trzy wybrane leads PTB-XL zamiast wszystkich 12; MIT-BIH pokazuje oba oryginalne kanały, bez zamiany nazw.\n',
-        'Pliki: results/preprocessing/final_visual_validation/. Manifest zawiera wybrane beat indices, symbole, pozycje, ecg_id/patient_id/fold, konfiguracje, SHA256 i podpisy. CSV opisuje dokładnie pokazane fragmenty MIT-BIH, nie globalne statystyki populacji.\n',
-        'Uruchomienie z katalogu projektu: `.venv/bin/python -m examples.final_ecg_visual_validation`. Skrypt odmawia nadpisania istniejącego raportu/katalogu; kolejne wykonanie wymaga nowych ścieżek przez --output-dir i --report-path.\n']
+        png,pdf=(quote(Path(relpath(path,report_path.parent)).as_posix()) for path in entry['paths'])
+        report += [f"### Figure {number}\n",entry['caption']+'\n',
+                   f"![Figure {number}: {entry['kind']}]({png})\n",f"[Vector PDF]({pdf})\n"]
+    report += ['## Visual validation and limitations\n',
+        'Each raw/filtered pair shares amplitude limits and a time axis. Filter attenuation can alter amplitude and shape. Z-score normalization changes scale and offset. PTB-XL statistics are computed per lead over the complete 10 s. The MIT-BIH excerpt uses statistics from the full recording.\n',
+        'MIT-BIH markers and relative window origins remain at expert annotation positions. No new R-peaks were detected and the signals were not shifted. Zero-phase filtering adds no constant delay, but can change the shape or index of local extrema.\n',
+        'Q groups several AAMI beat types. The symbol / identifies a paced beat. N does not imply a healthy patient, and F identifies a fusion beat. AFIB/STACH/SBRAD label complete PTB-XL recordings. Beat and rhythm labels come from the original annotations or metadata.\n',
+        'Offline filtering can introduce boundary effects and remove amplitude or subtle morphology information. Visual checks cannot establish preservation of every P/QRS/T feature or clinical utility. The 100 Hz signals contain less information than the 500 Hz versions. Wave delineation and medical evaluation were outside the scope.\n',
+        '## Reproduction and artifacts\n',
+        'Figures are exported as 400 dpi PNG and vector PDF with embedded fonts. Axes and units are in English. PTB-XL examples use selected leads, and MIT-BIH shows both original leads.\n',
+        f'Artifacts are in `{output_dir}`. The manifest records example beat indices, symbols, positions, ECG IDs, patient groups, folds, configurations, SHA-256 checksums and captions. The CSV describes the displayed MIT-BIH excerpts.\n',
+        'For another run, use `.venv/bin/python -m examples.final_ecg_visual_validation --output-dir results/preprocessing/visual_validation_new --report-path results/preprocessing/visual_validation_new.md` from the repository root. Choose fresh paths for both outputs.\n']
     with report_path.open('x') as f:f.write('\n'.join(report))
     print(json.dumps({'figures':len(entries),'beats':beat_meta,'ptb_ids':{c:x['identity']['ecg_id'] for c,x in selected.items()}},indent=2),flush=True)
     return result

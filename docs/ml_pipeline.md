@@ -20,7 +20,7 @@
 
 ### Scope & contributor
 
-Notes for the modelling part of the project (1D-CNN models, training, metrics, Streamlit app). The preprocessing and the data export are described in `README_preprocessing.md` and `ECG_DATA_HANDOFF_FOR_ANNA.md` in the repo root; this document covers the ML pipeline built on top of that.
+Notes for the modelling part of the project (1D-CNN models, training, metrics, Streamlit app). The preprocessing and the data export are described in the [preprocessing guide](preprocessing/README_preprocessing.md) and [MIT-BIH and PTB-XL dataset handoff](datasets/mit-bih/ECG_DATA_HANDOFF_FOR_ANNA.md); this document covers the ML pipeline built on top of that.
 
 <table>
   <tr>
