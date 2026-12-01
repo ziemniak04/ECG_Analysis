@@ -1,37 +1,59 @@
-# Raport końcowy — MIT-BIH heartbeat classification, faza 10
+# Final MIT-BIH heartbeat classification export (phase 10)
 
-Ponownie zweryfikowano istniejący kompletny eksport bez nadpisywania plików danych. Pozostaje on w `data/processed/ecg_dataset_v1/`.
+The complete existing export was verified again with its data files preserved.
+The export is stored in `data/processed/ecg_dataset_v1/`.
 
-## Wynik
+## Export summary
 
-- 48 przetworzonych nagrań, 47 grup osób w obrębie MIT-BIH.
-- 109452 kompletne, zmapowane segmenty, logiczne X `[109452, 2, 252]`, float32, y int64.
-- N=90594, S=2781, V=7235, F=802, Q=8040 — dokładnie zgodne z fazą 9.
-- 48 shardów NPZ oraz dataset_metadata.json, patient_groups.json, class_distribution.csv i lead_configuration.csv.
-- Wszystkie shardy można wczytać bez pickle; osie i metadane per uderzenie są zgodne.
-- Per-recording Z-score po filtracji i przed segmentacją pozostaje bez zmian, bez wspólnego dopasowania train/test.
+- 48 recordings and 47 MIT-BIH patient groups.
+- 109,452 complete mapped segments. The logical input array `X` has shape
+  `[109452, 2, 252]` and dtype float32. Labels `y` use int64.
+- Class counts match phase 9 exactly: N 90,594, S 2,781, V 7,235, F 802 and Q 8,040.
+- The export contains 48 NPZ shards, `dataset_metadata.json`,
+  `patient_groups.json`, `class_distribution.csv` and `lead_configuration.csv`.
+- All shards can be loaded without pickle. Array axes and per-beat metadata agree.
+- The existing workflow applies per-recording Z-score after filtering and before
+  segmentation. Statistics are fitted independently for each recording.
 
-## Weryfikacja grup i źródeł
+## Source and patient-group verification
 
-Oficjalna [dokumentacja PhysioNet](https://physionet.org/content/mitdb/1.0.0/) potwierdza 48 nagrań od 47 osób oraz wspólnego pacjenta rekordów 201/202. Mapa `metadata/patient_groups.json` zachowuje tę parę razem. Pozostałe singletony wynikają z dokumentowanej liczby osób i jawnego powtórzenia; mapa oznacza tę podstawę odrębnie od bezpośrednio opisanej relacji 201/202. Tokeny grup są lokalnymi identyfikatorami datasetu, nie rzeczywistymi tożsamościami; relacje poza MIT-BIH pozostają nieznane.
+The [PhysioNet documentation](https://physionet.org/content/mitdb/1.0.0/) identifies
+48 recordings from 47 people and states that records 201 and 202 share a patient.
+The [group mapping](../../../metadata/patient_groups.json) keeps these two records
+together. The remaining records are singletons based on the documented totals
+and the identified duplicate. Group tokens identify dataset groups. Relationships
+outside MIT-BIH are unknown.
 
-Ponowne `--verify-only` sprawdziło wszystkie shardy, liczebności, pozycje i symbole adnotacji z WFDB, kanały z nagłówków oraz niezmienność SHA-256 **676 plików** źródłowych. Hashe aktualnego kodu odpowiadają manifestowi eksportu. Oryginalna baza i gotowy eksport nie zostały zmienione.
+A second `--verify-only` run checked every shard, class counts, original
+annotation positions and symbols, channels in the WFDB headers, and SHA-256
+checksums for **676 source files**. The code hashes matched the export manifest.
+Source data and exported data were preserved.
 
-## Testy
+## Tests
 
-Uruchomiono `.venv/bin/python -m pytest`: **342 passed, 132 warnings in 64.10s**. Są to 321 testów wcześniejszych faz i 21 testów eksportu. Ostrzeżenia pochodzą z pandas używanego wewnątrz WFDB. Nie wystąpiły błędy. Testy obejmują deterministyczny powtórny eksport kontrolny, ochronę istniejących plików, dtype/shape, etykiety, wszystkie shardy, konfiguracje kanałów i wspólną grupę 201/202.
+The historical run of `.venv/bin/python -m pytest` recorded **342 passed** in
+64.10 seconds, with 132 warnings from WFDB's use of pandas. It included 321
+earlier tests and 21 export tests covering deterministic export, existing-file
+protection, dtypes, shapes, labels, all shards, lead configurations and the
+shared 201/202 group.
 
-Działający przykład odczytu został wykonany: dla rekordu 100 uzyskano X `(2271, 2, 252)` float32 i y `(2271,)` int64. Instrukcje odczytu są w `DATASET_FOR_ANNA.md`.
+The readback example for record 100 returned float32 `X` with shape
+`(2271, 2, 252)` and int64 `y` with shape `(2271,)`. See the
+[dataset guide](DATASET_FOR_ANNA.md) for additional readback instructions.
 
-## Pliki i zakres zmian
+## Files and scope
 
-Implementacja `src/prepare_dataset.py`, testy `tests/test_prepare_dataset.py`, mapa grup i eksport były już obecne i zostały wykorzystane bez duplikowania. W tym przebiegu uzupełniono `DATASET_FOR_ANNA.md` oraz `README_preprocessing.md` i utworzono ten raport. Nie zmieniono kodu ani ustawień preprocessingu i nie regenerowano istniejących dużych danych.
+The verification reused the existing implementation in
+`src/prepare_dataset.py`, tests in `tests/test_prepare_dataset.py`, patient
+mapping and export. The phase updated the dataset guide and preprocessing guide
+and recorded this report. The phase preserved preprocessing code and settings
+and did not regenerate the full dataset.
 
-Dokumentacja jawnie objaśnia nazwy pól: original_annotation_symbols są przechowywane jako original_symbols, konfiguracja preprocessingu i segmentacji w preprocessing_config, a wersja mapy pod mapping_version. Informacje nie zostały utracone ani przeliczone.
+The export stores original annotation symbols in `original_symbols`, the
+preprocessing and segmentation settings in `preprocessing_config`, and the
+mapping version in `mapping_version`.
 
-## Instrukcja odczytu dla Anny
-
-Z katalogu projektu:
+From the repository root:
 
 ```python
 from src.prepare_dataset import load_record_shard
@@ -42,8 +64,14 @@ record_ids = data["record_ids"]
 patient_groups = data["patient_groups"]
 ```
 
-## Pozostałe ograniczenia i granica zadań
+## Limitations
 
-Zachowano oryginalną kolejność i nazwy kanałów: indeks 0/1 nie jest tym samym odprowadzeniem we wszystkich nagraniach. Normalizacja jest offline i wymaga kompatybilnej procedury dla nowych nagrań; nie jest globalnym skalerem treningowym. Istnieją szum, efekty brzegowe i silny imbalance. Dane nie są diagnozą rytmu ani pacjenta.
+The export preserves the original lead names and order. The same channel index
+can refer to different leads across recordings. Offline normalization requires
+a compatible procedure for new inputs. Noise, boundary effects and substantial
+class imbalance remain. The data describe beat labels and cannot establish a
+rhythm or patient diagnosis.
 
-Eksport dotyczy wyłącznie pojedynczych uderzeń MIT-BIH i pięciu grup AAMI-style. Przyszłe PTB-XL i klasyfikacja rytmu wymagają oddzielnego kontraktu danych; ich przetwarzania nie wdrożono. Nie dodano splitów, balansowania, modeli, treningu, ewaluacji ani Streamlit. Zakres fazy 10 jest ukończony; dalsze zadania modelowe pozostają po stronie Anny.
+This historical phase covered MIT-BIH beats and five AAMI-style groups.
+Rhythm classification and PTB-XL require a separate data contract. Splitting,
+balancing, modeling, training, evaluation and Streamlit were outside the phase.

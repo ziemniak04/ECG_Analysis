@@ -1,61 +1,61 @@
-# PTB-XL metadata audit — faza 12
+# PTB-XL metadata audit — Phase 12
 
 > **Historical phase document.** See the [final ECG data validation report](../../preprocessing/FINAL_ECG_DATA_VALIDATION_REPORT.md) for the completed export.
 
-Przeanalizowano rzeczywiste lokalne pliki `data/ptbxl/metadata/ptbxl_database.csv` oraz `scp_statements.csv`, a nie dane symulowane ani web-preview. Wykryto **21799 rekordów, 18869 różnych patient_id i 71 definicji SCP**, w tym **12 kodów oznaczonych rhythm=1**. Liczebności i schemat odpowiadają [oficjalnej wersji PTB-XL 1.0.3](https://physionet.org/content/ptb-xl/1.0.3/); definicje porównano z [oficjalnym słownikiem](https://physionet.org/content/ptb-xl/1.0.3/scp_statements.csv). Przeanalizowano wyłącznie metadane, bez odczytu/pobierania ECG waveformów, przygotowania splitów lub modeli.
+The audit used the original local `data/ptbxl/metadata/ptbxl_database.csv` and `scp_statements.csv` files. It found **21799 records, 18869 distinct patient IDs and 71 SCP definitions**. The audit did not read or download waveforms. Of these, **12 codes have rhythm=1**. Counts and schema match the [official PTB-XL 1.0.3 release](https://physionet.org/content/ptb-xl/1.0.3/). Definitions were compared with the [official SCP dictionary](https://physionet.org/content/ptb-xl/1.0.3/scp_statements.csv). No model or split was prepared.
 
-## Pochodzenie, kompletność i ochrona pracy
+## Origin, completeness and protection of work
 
-Pliki są dostarczone lokalnie po wcześniejszych poleceniach pobrania z wersjonowanych URL PhysioNet. Sprawdzono rozmiary, schemat, liczby i spójność referencji, ale nie wykonano niezależnej weryfikacji podpisu lub serwerowej sumy kontrolnej. Nie przypisujemy liczebności z wcześniejszej wersji ani nie uzupełniamy brakujących rekordów. ecg_id mają luki — nie wymagamy sztucznej ciągłości numeracji.
+Files are delivered locally after previous download commands from the versioned PhysioNet URL. Sizes, diagrams, numbers and consistency of references have been checked, but no independent signature or server control sum verification has been performed. We do not assign numbers from the previous version or add up to missing records. ecg_id has gaps — we do not require artificial numbering continuity.
 
-- ptbxl_database.csv: 6594879 bajtów; SHA-256 `7600de9c1b27d181d850b3c6038a35d7c3ddb6bb33b702e3a20252a6859d216b`.
-- scp_statements.csv: 9720 bajtów; SHA-256 `ad05b0b1fcae83bb1230755ad9cfc7c96f303feddc08a4a9ad5bdc9ca63bac8f`.
+- ptbxl_database.csv: 6594879 bytes; SHA-256 `7600de9c1b27d181d850b3c6038a35d7c3ddb6bb33b702e3a20252a6859d216b`.
+- scp_statements.csv : 9720 bytes; SHA-256 `ad05b0b1fcae83bb1230755ad9cfc7c96f303feddc08a4a9ad5bdc9ca63bac8f`.
 
-Raporty fazy 11 opisujące niedostępne wówczas pełne CSV pozostają historyczne i nietknięte. Ten raport uzupełnia tamtą niewiadomą rzeczywistymi wynikami. Nie zmieniono wcześniejszych modułów, AAMI ani eksportu `data/processed/ecg_dataset_v1/`.
+Phase 11 reports describing then the full CSV remain historical and intact. This report complements these unknown actual results. No previous modules, AAMI or exports `data/processed/ecg_dataset_v1/` have been changed.
 
-Nowy moduł: `src/ptbxl_metadata.py`; skrypt: `examples/audit_ptbxl_metadata.py`; testy: `tests/test_ptbxl_metadata.py`. Parser reuse'uje bezpieczny parser SCP z fazy 11, dodając wykrywanie duplikatów kluczy i szerszą walidację. Przed fazą 12 zapisano hashe 105 istniejących plików do katalogu audytu.
+The implementation consists of `src/ptbxl_metadata.py`, `examples/audit_ptbxl_metadata.py` and `tests/test_ptbxl_metadata.py`. The safe SCP parser from phase 11 was extended with duplicate-key detection and additional validation. A baseline recorded hashes for 105 existing files. This baseline was recorded before phase 12.
 
-## Walidacja danych
+## Validation of data
 
-Zweryfikowano wymagane kolumny ecg_id, patient_id, scp_codes, strat_fold, filename_lr i filename_hr; dodatnie całkowite ID (patient_id zapisane jako float z końcówką .0 są walidowane i mają dodatkową jednoznaczną reprezentację int64); unikalność ecg_id; kompletność tych pól; poprawne foldy 1–10. Nie wymyślano identyfikatorów i nie nadpisano oryginalnych komórek CSV.
+The required ecg_id, patient_id, scp_codes, strat_fold, filename_lr and filename_hr columns have been verified; the positive total ID (patient_id saved as float with .0 tip are validated and have an additional unambiguous representation of int64); the uniqueness of ecg_id; the completeness of these fields; the correct 1–10 folders have not been invented and original CSV cells have not been overwritten.
 
-Ścieżki sprawdzono jako względne `records100/<folder>/<ID>_lr` i `records500/<folder>/<ID>_hr`, z pasującym ecg_id oraz folderem tysięcznym. Nie było odczytu plików .dat ani kontroli ich fizycznej dostępności; fs=100/500 wynika z wersjonowanych ścieżek i dokumentacji, nie z pomiaru sygnałów. Pełny audyt waveformów nadal należy do przyszłej fazy.
+Paths were checked as relative `records100/<folder>/<ID>_lr` and `records500/<folder>/<ID>_hr`, with a matching ecg_id and a thousandth folder. There was no reading of .dat files or control of their physical availability; fs=100/500 is due to reverberated paths and documentation, not by signal measurement. Full audit of waveforms is still part of the future phase.
 
-W słowniku sprawdzono unikalne kody, niepuste opisy i flagi diagnostic/form/rhythm o wartości 0, 1 lub pustej. Wszystkie kody obecne w rekordach mają definicje. Puste flagi kategorii są nieprzypisaniem do kategorii, nie brakującą diagnozą u pacjenta. Nie stwierdzono błędnych wymaganych pól, nieznanych kodów ani pustych słowników SCP w tych plikach. Dane niepoprawne strukturalnie powodują błąd z kontekstem, a nie ciche odrzucenie/przypisanie etykiety.
+The dictionary checks covered unique codes, nonempty descriptions and diagnostic/form/rhythm flags of 0, 1 or blank. Every code used in a record had a definition. A blank flag means that the code is outside the category. It does not indicate a missing diagnosis for the patient. The files contained no invalid required fields, unknown codes or empty SCP dictionaries. Structurally invalid data raise a contextual error before labels are assigned.
 
-scp_codes jest parsowane przez ast.literal_eval, nigdy eval(). Powtarzające się klucze są odrzucane przed literal_eval, aby nie utracić wartości w wyniku nadpisania. Zachowano wszystkie oryginalne SCP, likelihood oraz oryginalny tekst komórki w pliku JSONL audytu. Wartości spoza 0–100, niefinitywne, bool zamiast liczby, nieliteralne wyrażenia i nienumeryczne scores są odrzucane.
+Scp_codes is parsed by ast.literal_eval, never eval(). Repeated keys are rejected before literal_eval to not lose value as a result of overwriting. All original SCP, likelihood and original cell text in JSONL file audit. Values outside 0–100, infinite, bool instead of number, non-literary expressions and non-literary scores are rejected.
 
-Braki opcjonalne nie zostały zamienione na wartości kliniczne ani wykorzystane jako filtr. Przykłady: height — 14825 braków, weight — 12378, validated_by — 9378, baseline_drift — 20201, static_noise — 18539, burst_noise — 21186. Puste pola artefaktów nie dowodzą dobrej jakości, brak validated_by nie znaczy automatycznie „bez walidacji ludzkiej”. Osobne pola validated_by_human/second_opinion/initial_autogenerated_report istnieją i są zachowane. Wszystkie kolumny i null counts są w `missing_values.csv`.
+Optional deficiencies have not been changed to clinical values or used as a filter. Examples: Height — 14825 deficiencies, weight — 12378, validated_by — 9378, baseline_drift — 20201, static_noise — 18539, burst_noise — 21186. The empty fields of artifacts do not prove good quality, the lack of validated_by does not automatically mean “without human validation”. Separate fields validated_by_human/second_opinion/initial_autogenerated_report exist and are preserved. All columns and null countries are in `missing_values.csv`.
 
-## Rzeczywiste etykiety rytmu i dostępność pacjentów
+## Actual rhythm labels and patient availability
 
-Liczymy **obecność klucza w słowniku SCP**, również score 0. Zero według dokumentacji oznacza nieznaną likelihood, nie potwierdzoną nieobecność rozpoznania i nie skalibrowane prawdopodobieństwo modelu. „Rekord zawiera wpis kodu” nie znaczy „rytm został klinicznie potwierdzony w każdej próbce 10 s”.
+We count ** the presence of the key in the SCP dictionary**, also the score 0. Zero according to the documentation means unknown likelihood, unconfirmed absence of recognition and uncalibrated probability of the model. “The record contains a code entry” does not mean “the rhythm has been clinically confirmed in each sample of 10 s”.
 
-| Kod | Oryginalne description | Rekordy | Osoby | Rekordy ze score 0 | Osoby fold 9 / 10 | Przydatność do rozważenia treningu |
-|---|---|---:|---:|---:|---:|---|
-| SR | sinus rhythm | 16748 | 15035 | 16748 | 1535 / 1506 | Klasa porównawcza rytmu zatokowego, nie zdrowego ECG; rdzeń propozycji |
-| AFIB | atrial fibrillation | 1514 | 1245 | 1466 | 124 / 130 | Specyficzne rozpoznanie, wielu pacjentów; rdzeń propozycji |
-| AFLT | atrial flutter | 73 | 56 | 17 | 3 / 6 | Odroczyć: po jednoznacznej selekcji tylko 30 osób, po 2 w foldach 9/10; nie scalać z AFIB |
-| STACH | sinus tachycardia | 826 | 782 | 822 | 80 / 79 | Specyficznie tachykardia zatokowa; rdzeń propozycji, nie SVT/VT |
-| SBRAD | sinus bradycardia | 637 | 616 | 637 | 60 / 61 | Specyficznie bradykardia zatokowa; rdzeń propozycji |
-| SARRH | sinus arrhythmia | 772 | 757 | 772 | 76 / 77 | Dane pozwalają rozważyć rozszerzenie; arytmia zatokowa może być fizjologiczna, wymaga osobnego celu |
-| PACE | normal functioning artificial pacemaker | 294 | 237 | 7 | 26 / 25 | 237 osób, ale stan stymulatora nie jest jednym z podstawowych celów AF/tachy/brady |
-| SVARR | supraventricular arrhythmia | 157 | 148 | 157 | 15 / 14 | 148 osób, lecz etykieta szeroka/niespecyficzna; nie jest SVTAC ani STACH |
-| SVTAC | supraventricular tachycardia | 27 | 27 | 27 | 3 / 3 | 27 osób, po 3 w foldach 9/10: bardzo ograniczona różnorodność i pewność przyszłej oceny |
-| PSVT | paroxysmal supraventricular tachycardia | 24 | 24 | 0 | 3 / 2 | 24 osoby, 3 i 2 w foldach 9/10; odroczyć, nie scalać ze STACH |
-| BIGU | bigeminal pattern (unknown origin, SV or Ventricular) | 82 | 79 | 58 | 8 / 8 | 79 osób; pochodzenie bigeminii nieokreślone; odrębny cel, niewiele osób per fold |
-| TRIGU | trigeminal pattern (unknown origin, SV or Ventricular) | 20 | 20 | 20 | 2 / 2 | 20 osób, po 2 per fold; odroczyć, nie przypisywać pochodzenia komorowego |
+| Code | Original description | Recordings | Patients | Recordings with score 0 | Patients in folds 9 / 10 | Training considerations |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| SR | sinus rhythm | 16748 | 15035 | 16748 | 1535 / 1506 | Comparative sinus rhythm class, not healthy ECG; core of the proposal |
+| AFIB | atrial fibrillation | 1514 | 1245 | 1466 | 124 / 130 | Specific diagnosis, many patients; core of the proposal |
+| AFLT | atrial flutter | 73 | 56 | 17 | 3 / 6 | Deferment: after a clear selection only 30 people, 2 in folds 9/10; do not merge with AFIB |
+| STACH | sinus tachycardia | 826 | 782 | 822 | 80 / 79 | Specific sinus tachycardia; proposal core, not SVT/VT |
+| SBRAD | sinus bradycardia | 637 | 616 | 637 | 60 / 61 | Specific sinus bradycardia; core of the proposal |
+| SARRH | sinus arrhythmia | 772 | 757 | 772 | 76 / 77 | Data allows you to consider dilation; sinus arrhythmia can be physiological, requires a separate goal |
+| PACE | normal functioning artificial pacemaker | 294 | 237 | 7 | 26 / 25 | 237 people, but the state of the stimulant is not one of the basic objectives of AF/tachy/brady |
+| SVARR | supraventricular arrhythmia | 157 | 148 | 157 | 15 / 14 | 148 people, but this broad label does not identify SVTAC or STACH specifically |
+| SVTAC | supraventricular tachycardia | 27 | 27 | 27 | 3 / 3 | 27 people, 3 in folds 9/10: very limited diversity and certainty of future evaluation |
+| PSVT | paroxysmal supraventricular tachycardia | 24 | 24 | 0 | 3 / 2 | 24 people, 3 and 2 in folds 9/10; postpone, do not merge with STACH |
+| BIGU | bigeminal pattern (unknown origin, SV or Ventricular) | 82 | 79 | 58 | 8 / 8 | 79 people; origin of bigeminia unspecified; separate target, few people per fold |
+| TRIGU | trigeminal pattern (unknown origin, SV or Ventricular) | 20 | 20 | 20 | 2 / 2 | 20 people, of 2 per fold; postpone, do not attribute ventricular origin |
 
-Nie użyto automatycznego progu „co najmniej X pacjentów” do usunięcia klas. Rekomendacja opiera się na konkretnej liczbie różnych osób, pokryciu foldów i specyficzności celu. Duża liczba rekordów jednej osoby nie zastępuje różnorodności osób. Przy rzadkich klasach kilka osób w foldzie nie daje podstaw do obiecywania stabilnej oceny. Nie obliczano metryk modelu.
+The automatic threshold “at least X patients” was not used to remove classes. The recommendation is based on a specific number of different people, covering the folds and the specificity of the goal. A large number of records of one person does not replace the diversity of individuals. With rare classes, several people in the fold do not provide a basis for promising a stable assessment. The model metric has not been calculated.
 
-NORM nie został utożsamiony z SR: **1310 rekordów ma NORM bez SR, a 8544 ma SR bez NORM**. SR jest etykietą rytmu zatokowego, nie zdrowego serca. PAC/PVC należą do form statements; nie są tachykardią zatokową, VT ani gotowymi timestampami uderzeń jak w MIT-BIH.
+NORM was not identified with SR: **1310 records have NORM without SR, and 8544 has SR without NORM**. SR is a label of sinus rhythm, not a healthy heart. PAC/PVC belong to forms of statements; they are not sinus tachycardia, VT, or ready-made stroke timestamps like in MIT-BIH.
 
-## Współwystępowanie
+## Co-existence
 
-**769 rekordów nie ma żadnego kodu rhythm, a 143 mają więcej niż jeden.** Nie uznano ich za normalne i nie wybierano arbitralnie pierwszego kodu lub najwyższej likelihood. Mnogie wpisy mogą oznaczać współwystępowanie, zmianę w obrębie rekordu, rozbieżność opisu lub niepewność — metadata same nie ustalają granic i chronologii.
+**769 records have no rhythm code, and 143 have more than one.** They were not considered normal and were not arbitrarily selected as the first code or the highest likelihood. Multiple entries may mean co-occupation, change within the record, divergent description or uncertainty — metadata alone do not set boundaries and chronology.
 
-| Para kodów w tym samym ECG | Rekordy | Różni pacjenci z takim ECG |
-|---|---:|---:|
+| Code pair in one ECG | Recordings | Distinct patients with such ECGs |
+| --- | ---: | ---: |
 | SR + SVTAC | 2 | 2 |
 | SR + TRIGU | 11 | 11 |
 | AFIB + PACE | 4 | 4 |
@@ -82,14 +82,14 @@ NORM nie został utożsamiony z SR: **1310 rekordów ma NORM bez SR, a 8544 ma S
 | PSVT + SVARR | 2 | 2 |
 | PSVT + SVTAC | 9 | 9 |
 
-Pełne `PTBXL_LABEL_COOCCURRENCE.csv` ma 144 wiersze, macierz 12×12, również zera i przekątną. patient_count w parze oznacza pacjentów z oboma kodami **w tym samym rekordzie**, nie dowolne różne ECG tej osoby. Jeden rekord ma trzy kody PSVT/SR/SVTAC, dlatego sumy liczebności par nie są liczbą rekordów wieloetykietowych. W przyszłej propozycji jednoetykietowej 346 osób ma różne dozwolone rytmy w różnych własnych ECG; to nie konflikt foldów ani powód zmiany wszystkich etykiet pacjenta na jedną.
+Full [`PTBXL_LABEL_COOCCURRENCE.csv`](../../../results/dataset_audits/ptb-xl/PTBXL_LABEL_COOCCURRENCE.csv) has 144 lines, matrix 12×12, also zero and diagonal. patient_count pairly denotes patients with both codes **in the same record**, not any different ECG of that person. One record has three PSVT/SR/SVTAC codes, therefore the sum of the number of pairs is not a number of multilabel records. In a future single label proposal, 346 people have various allowed rhythms in different ECGs; this is not a fold conflict or a reason for changing all patient labels into one.
 
-## Oficjalne foldy — audyt, bez tworzenia splitu
+## Official Folks — Audit, No Split
 
-**Żaden pacjent nie występuje w więcej niż jednym strat_fold.** Sprawdzono wszystkie 18869 patient_id, nie tylko wybrane klasy. Zalecenie autorów to foldy 1–8 dla treningu, 9 dla walidacji, 10 dla testu; opisujemy istniejące przypisania, nie generujemy nowych list lub tablic splitów. Foldy 9/10 według dokumentacji przeszły co najmniej jedną ocenę ludzką. Nie ustalaliśmy własnych granic i nie przenosiliśmy pacjentów.
+**No patient occurs in more than one strat_fold.** All 18869 patient_id, not only selected classes have been tested. Authors' recommendation is 1–8 for training, 9 for validation, 10 for testing; we describe existing assignments, we do not generate new letters or plaques. The 9/10 folders according to the documentation have passed at least one human evaluation. We did not set our own limits and did not transfer patients.
 
-| strat_fold | Wszystkie rekordy | Różni pacjenci |
-|---|---:|---:|
+| strat_fold | All recordings | Distinct patients |
+| --- | ---: | ---: |
 | 1 | 2175 | 1878 |
 | 2 | 2181 | 1849 |
 | 3 | 2192 | 1887 |
@@ -101,21 +101,21 @@ Pełne `PTBXL_LABEL_COOCCURRENCE.csv` ma 144 wiersze, macierz 12×12, również 
 | 9 | 2183 | 1942 |
 | 10 | 2198 | 1904 |
 
-Liczebności każdej klasy per fold przed/po proponowanej selekcji są w `rhythm_counts_by_fold.csv`, a w głównych CSV także w kolumnach fold_1…fold_10. Foldu 10 nie użyto do doboru wag czy parametrów modelu. Pokazano wyłącznie dostępność etykiet/osób, przed modelowaniem; dalsze wykorzystanie foldów należy do Anny.
+Class counts per fold before and after the proposed selection are in `rhythm_counts_by_fold.csv` and in columns fold_1 to fold_10 of the main CSVs. Fold 10 was not used to select weights or model parameters. These are counts of available labels and patients before modeling. Model development and fold usage are separate decisions.
 
-## Wariant wyboru etykiet
+## Label selection alternatives
 
-Rekomendowany początek: SR jako klasa porównawcza oraz AFIB, STACH i SBRAD jako trzy nazwane zaburzenia rytmu. Propozycja wyłączna zachowuje rekord tylko wtedy, gdy ma dokładnie JEDEN kod spośród WSZYSTKICH 12 kodów rhythm i jest to jeden z tych czterech. Współistniejące diagnostic/form i flagi jakości nie są usuwane; nie zastosowano progu likelihood, wieku, płci ani quality. Nie zmieniono źródeł i nie stworzono finalnego datasetu ani targetów numerycznych.
+Recommended start: SR as a comparative class and AFIB, STACH and SBRAD as three named rhythm disorders. The exclusive proposal saves the record only if it has exactly one code among ALL 12 rhythm codes and it is one of those four. Co-existing diagnostic/form and quality flags are not removed; the likelihood, age, gender or quality threshold has not been used. Sources have not been changed and no final dataset or numerical targets have been created.
 
-Wynik propozycji: **19605 rekordów, 17223 różnych pacjentów**. Odrębne i wyczerpujące powody poza propozycją: 769 — brak kodu rytmu; 143 — wiele kodów; 1282 — pojedynczy rytm spoza czterech klas. Razem 2194, a 19605+2194=21799. Pełna lista WSZYSTKICH rekordów z proponowanym statusem i oryginalnymi kodami jest w `proposed_cohort_audit.csv`. To audyt kontrfaktyczny, nie wykonane usunięcie danych.
+The result of the proposal: **19605 records, 17223 different patients**. Separate and comprehensive reasons beyond the proposal: 769 — no rhythm code; 143 — multiple codes; 1282 — single rhythm outside of four classes. Total 2194 and 19605+2194=21799. The full list of all records with the proposed status and original codes is in `proposed_cohort_audit.csv`. This is a counterfactual audit, not performed data deletion.
 
-Szczegółowe liczby przed/po, wariant z AFLT lub SARRH i rekomendacja multi-label vs multi-class są w `PTBXL_RHYTHM_LABEL_PROPOSAL.md`. Dane surowe pozostają wieloetykietowe. Obecny wariant nie neguje innych rozpoznań u tych samych osób.
+See [`PTBXL_RHYTHM_LABEL_PROPOSAL.md`](PTBXL_RHYTHM_LABEL_PROPOSAL.md) for before-and-after counts, AFLT and SARRH variants, and the multilabel versus multiclass recommendation. The original source remains multilabel. The exclusive rhythm cohort does not rule out other diagnoses in the same patients.
 
-## Artefakty i reprodukcja
+## Artifacts and reproduction
 
-Główne CSV: PTBXL_RHYTHM_CLASS_COUNTS.csv (12 wierszy), PTBXL_RHYTHM_PATIENT_COUNTS.csv (12), PTBXL_LABEL_COOCCURRENCE.csv (144). Pierwsze dwa zawierają także foldy i wyniki proponowanej selekcji; po selekcji dla kodów spoza propozycji jest jawne 0, nie stwierdzenie braku tych rytmów w bazie.
+Main CSV: [`PTBXL_RHYTHM_CLASS_COUNTS.csv`](../../../results/dataset_audits/ptb-xl/PTBXL_RHYTHM_CLASS_COUNTS.csv) (12 lines), [`PTBXL_RHYTHM_PATIENT_COUNTS.csv`](../../../results/dataset_audits/ptb-xl/PTBXL_RHYTHM_PATIENT_COUNTS.csv) (12), [`PTBXL_LABEL_COOCCURRENCE.csv`](../../../results/dataset_audits/ptb-xl/PTBXL_LABEL_COOCCURRENCE.csv) (144). The first two also contain the folds and the results of the proposed selection; after selection for codes outside the proposal it is clear 0, no finding that these rhythms are missing in the database.
 
-W `results/preprocessing/phase12_ptbxl_metadata_audit/`: JSON audytu z hashami, definicje wszystkich 71 kodów, 120 wierszy kod×fold z liczbami przed/po, pełny audyt proponowanych statusów 21799 rekordów, wszystkie oryginalne SCP i pola jakości w JSONL, raport nulli i baseline ochrony wcześniejszych plików. Metadane nie są mieszane z ECG ani klasami AAMI.
+Under `results/preprocessing/phase12_ptbxl_metadata_audit/`: audit JSON with hashes, definitions of all 71 codes, 120 code-by-fold rows with before-and-after counts, an audit of selection status for 21799 records, original SCP and quality fields as JSONL, a null report and the preservation baseline.
 
 ```bash
 cd ~/Pulpit/ECG-APP
@@ -125,17 +125,17 @@ cd ~/Pulpit/ECG-APP
 .venv/bin/python -m pytest
 ```
 
-Ścieżkę wejściową zmienia `--metadata-dir`. Istniejące pliki nie są nadpisywane. Jeśli brakuje któregokolwiek CSV, skrypt zgłasza błąd, zapisuje validation_failure.json i nie fabrykuje statystyk. Pobierać należy jedynie `ptbxl_database.csv` i `scp_statements.csv` z https://physionet.org/files/ptb-xl/1.0.3/ do nowego katalogu, bez ZIP ani records100/records500. Pełne pobranie sygnałów i waveform preprocessing nie są częścią fazy 12.
+The entrance path changes `--metadata-dir`. Existing files are not overwritten. If any CSV is missing, the script reports an error, saves validation_failure.json and does not fabricate statistics. Download only `ptbxl_database.csv` and `scp_statements.csv` from https://physionet.org/files/ptb-xl/1.0.3/ to the new directory, without ZIP or records100/records500. Full signal and waveform preprocessing are not part of phase 12.
 
-Plan reprezentacji i prac następnej fazy jest w `PHASE13_PTBXL_PREPROCESSING_PLAN.md`. Ten raport nie modyfikuje raportów fazy 10/11 i nie wdraża modeli, balansowania ani splitów.
+The plan of the next phase's representation and work is in [`PHASE13_PTBXL_PREPROCESSING_PLAN.md`](PHASE13_PTBXL_PREPROCESSING_PLAN.md). This report does not modify the 10/11 phase reports and does not implement models, balances or splits.
 
 
-## Końcowa weryfikacja fazy 12
+## Final verification of phase 12
 
-Pełne `.venv/bin/python -m pytest`: **417 passed, 132 warnings in 65.54s** — 373 wcześniejsze testy i 44 nowe. Ostrzeżenia dotyczą pandas wewnątrz WFDB, bez błędów. Nowe testy obejmują literal_eval i duplikaty kluczy, oryginalne scores (w tym zero), wymagane kolumny i braki, unikalność ID, ścieżki, definicje i nieznane SCP, co-occurrences, liczniki różnych pacjentów i foldów, konflikty foldów bez ich poprawiania, puste wejścia, jawne wykluczenia propozycji, brak mutacji źródeł oraz integrację z rzeczywistymi lokalnymi CSV.
+Full `.venv/bin/python -m pytest`: **417 passed, 132 Warnings in 65.54s** — 373 previous tests and 44 new ones. Warnings apply to pandas inside WFDB, no errors. New tests include literal_eval and duplicate keys, original scorers (including zero), required columns and shortcomings, unique ID, paths, definitions and unknown SCPs, co-occurrances, counters of various patients and folds, fold conflicts without correcting them, empty inputs, explicit exclusions of proposals, no mutations of sources, and integration with real local CSVs.
 
-Kontrola składni przeszła. Niezależnie sprawdzono liczby wierszy głównych CSV (12/12/144), pełne 21799 wierszy audytu propozycji i JSONL oryginalnych statements, sumy foldów, powody kwalifikacji/wykluczeń i 19605 rekordów propozycji. Nie utworzono finalnego datasetu sygnałów ani splitu.
+The syntax check passed. Independent checks covered the main CSV row counts (12/12/144), all 21799 proposal audit rows, the original statements in JSONL, fold totals, reasons for inclusion or exclusion, and 19605 selected recordings. This phase produced no signal dataset or split.
 
-Porównano SHA-256 **105 wcześniejszych plików**, w tym źródłowych CSV PTB-XL, raportów faz 10/11, istniejących modułów i eksportu MIT-BIH — brak zmian. Ponownie potwierdzono SHA-256 wszystkich **676 plików** źródłowego MIT-BIH. Eksport 109452 segmentów i wcześniejsze testy pozostają niezmienione. Wynik zapisano w `results/preprocessing/phase12_ptbxl_metadata_audit/final_verification.json`.
+SHA-256 checks confirmed that **105 existing files**, including the PTB-XL source CSVs, phase 10/11 reports, modules and MIT-BIH exports, were preserved. All **676 MIT-BIH source files** matched their original hashes. The verification result is recorded in the audit artifacts. The **109452-segment** export and earlier tests remained unchanged. See `results/preprocessing/phase12_ptbxl_metadata_audit/final_verification.json` for the SHA-256 verification results.
 
-Faza 12 kończy się rekomendacją etykiet i planem fazy 13. Nie pobrano ani nie przetworzono waveformów, nie zmieniono starego preprocessingu, nie przygotowano modeli, treningu, metryk, Streamlit ani balansowania. Faza 13 pozostaje niewykonana.
+Phase 12 ends with a label recommendation and phase 13 plan. No waveforms were downloaded or processed, no old preprocessing was changed, no models, training, metric, Streamlit or balance were prepared. Phase 13 remains unworked.

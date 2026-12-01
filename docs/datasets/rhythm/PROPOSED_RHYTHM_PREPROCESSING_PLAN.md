@@ -1,64 +1,64 @@
-# Proponowany preprocessing rytmu — plan, bez implementacji sygnałowej
+# Proposed rhythm preprocessing — plan, without signal implementation
 
-## Niezmienny punkt odniesienia
+## Preserved baseline
 
-Dotychczasowy `data/processed/ecg_dataset_v1/` pozostaje datasetem uderzeń MIT-BIH: 109452 okna `[2,252]`, 360 Hz, per-recording Z-score i pięć grup AAMI. Nie wolno zmienić semantyki etykiet tych plików na AF/tachykardię/bradykardię. Nie modyfikowano istniejących modułów, mapy AAMI ani wcześniejszych raportów. Plan poniżej nie jest wykonanym preprocessingiem, nowym datasetem ani modelem.
+The existing `data/processed/ecg_dataset_v1/` remains the MIT-BIH heartbeat dataset with 109452 `[2,252]` windows at 360 Hz, per-recording Z-score and five AAMI groups. Keep the beat labels distinct from AF, tachycardia and bradycardia. Existing modules, maps and reports were preserved. This document proposes future work.
 
-## Audyt zgodności technicznej
+## Technical compatibility audit
 
-| Właściwość | MIT-BIH lokalnie | PTB-XL 1.0.3 — dokumentacja / nagłówek | Konsekwencja |
-|---|---|---|---|
-| fs | 360 Hz | 500 Hz oraz wersja 100 Hz | Wspólny sampler wymaga jawnego resamplingu; nie wolno traktować tego samego indeksu jako tego samego czasu |
-| Długość | 650000 próbek na rekord, ok. 30 min | 10 s na rekord | MIT ma długi kontekst, PTB krótki rekord; nie przenosić statystyk i filtracji bez kontroli efektów brzegowych |
-| Kanały | 2, zmienne konfiguracje MLII/V1/V2/V4/V5, odwrócona kolejność w 114 | 12 standardowych odprowadzeń, nagłówek przykładu I, II, III, AVR, AVL, AVF, V1–V6 | MLII nie jest fizycznie identyczne ze standardowym II; nie upodabniać semantyki samym przemianowaniem |
-| Jednostki | WFDB fizyczne mV z nagłówków | Nagłówek 00001_hr: gain 1000/mV; dokumentacja rozdzielczość 1 µV/LSB | Czytać skalę z nagłówka, nie mnożyć arbitralnie; amplitudy po Z-score są bezwymiarowe |
-| Adnotacje | + aux z granicami stanów; osobno uderzenia z próbkami | SCP na cały rekord, wieloetykietowe, z likelihood/validation fields | Nie kopiować rekordowej etykiety jako dowodu dokładnych granic epizodu |
-| Osoby | 47 grup, jawnie 201/202 razem | patient_id i oficjalne strat_fold | Zachować bazę jako namespace ID; brak potwierdzonych relacji osób między bazami |
-| Warunki | Długie ambulatoryjne zapisy, taśma, artefakty i możliwy skew kanałów | Krótkie kliniczne standardowe 12-lead ECG | Istotny domain shift, którego resampling/normalizacja nie usunie |
+| Property | Local MIT-BIH | PTB-XL 1.0.3 documentation and header | Implication |
+| --- | --- | --- | --- |
+| fs | 360 Hz | 500 Hz and 100 Hz version | A common sampler requires explicit resampling; the same index must not be treated as the same time |
+| Longitude | 650000 samples per record, approx. 30 min | 10 s per record | MIT has a long context, PTB short record; do not move statistics and filtering without border effects control |
+| Channels | 2, variables MLII/V1/V2/V4/V5, reversed order in 114 | 12 standard removals, example heading I, II, III, AVR, AVL, AVF, V1–V6 | MLII is not physically identical to standard II; do not resemble semantics by transforming |
+| Units | Physical mV from WFDB headers | Header 00001_hr: gain 1000/mV, with documented 1 µV/LSB resolution | Use the scale in the header. Normalized amplitudes cannot be interpreted as mV |
+| Annotations | Aux + markers delimit states. Beat labels carry sample positions | Recording-level SCP labels, often multilabel, with likelihood and validation fields | A recording label does not establish exact episode boundaries |
+| People | 47 groups, including the documented 201/202 pair | patient_id and official strat_fold | Keep dataset-specific ID namespaces. Cross-dataset identities are unknown |
+| Conditions | Long ambulatory tape recordings with artifacts and possible channel changes | Short resting 12-lead clinical ECG | Resampling and normalization cannot remove the domain difference |
 
-Nie pobrano ani nie audytowano waveformów PTB-XL. Wartości z tej kolumny są zweryfikowane w dokumentacji i jednym nagłówku, a nie z pomiarów wszystkich sygnałów. Odprowadzenia każdego przyszłego pliku trzeba sprawdzić, nie zakładać kolejności na podstawie samej tabeli.
+The values from this column are verified in documentation and one header, not from measurements of all signals. Each future file must be checked, not to assume order on the basis of the table itself.
 
-## Czy wspólny moduł jest możliwy?
+## Is a common module possible?
 
-**Tak, jako współdzielone czyste operacje numeryczne i osobne adaptery baz; nie jako automatyczne scalenie etykiet.** Istniejące filtry i ECGNormalizer przyjmują fs i tablice `[samples, channels]`, więc ich matematykę można wykorzystać także dla innych kanałów po świadomym doborze konfiguracji. Obecny loader jest specyficzny dla lokalnych trzycyfrowych rekordów MIT-BIH; PTB potrzebuje własnego adaptera ścieżek i metadanych. Nie implementowano go tutaj.
+**Yes, as shared pure numerical operations and separate base adapters; not as automatic label merge.** Existing filters and ECGNormalizer accept fs and arrays `[samples, channels]`, so their mathematics can also be used for other channels after conscious selection of configurations. The current loader is specific to local three-digit MIT-BIH records; PTB needs its own path adapter and metadata. It has not been implemented here.
 
-Oddzielić przyszłe konfiguracje `heartbeat-mitdb-v1` i `rhythm-proposed-v1`; zachować source recording, bazę, oryginalne kanały, fizyczne jednostki, oryginalne czasy, provenance etykiet i jawne typy missing/uncertain. Nie tworzyć domyślnych klasyfikacyjnych nazw z samych progów tętna.
+Separate future configurations `heartbeat-mitdb-v1` and `rhythm-proposed-v1`; keep source recording, base, original channels, physical units, original times, provenance labels and public types of missing/uncertain. Do not create default classification names from the heart rate thresholds themselves.
 
-## Proponowana kolejność przyszłej fazy danych
+## Proposed order of the future data phase
 
-1. Pełne CSV PTB-XL: kontrola wersji i kompletności, SCP, patient_id, recommended folds, jakości/validation i co-labels. Najpierw wykonalność klas, potem sygnały.
-2. Uzgodnienie z Anną jednostki obserwacji i polityki etykiet. Dla PTB naturalnym punktem wyjścia jest pełny rekord 10 s z zachowaniem wielu wpisów. Ostateczna lista klas i ich indeksy wymaga pełnych metadanych; teraz pozostaje propozycją.
-3. Dopiero po zatwierdzeniu mały pilotaż sygnałów: prawidłowość skali WFDB, kanałów i jakości, brak clippingu, długości i NaN/Inf. Bez pełnego downloadu w fazie 11.
-4. Osobna implementacja adaptera rytmu, testy alignment i przyszły eksport. Nie zmieniać pipeline’u heartbeat. Anna ustala później model i podział pacjentów.
+1. Check the version and completeness of the full PTB-XL CSVs, SCP codes, patient_id, recommended folds, quality and validation fields, and co-labels. Establish class feasibility before reviewing signals.
+2. Agree with Anna the unit of observation and label policy. For PTB, the natural starting point is a full record of 10 s with multiple entries. The final list of classes and their indexes requires full metadata; now remains the proposal.
+3. Only after the approval of a small signal pilot: the correct WFDB scale, channels and quality, no clipping, length and NaN/Inf. Without full download in phase 11.
+4. A separate implementation of the rhythm adapter, alignment tests and future exports. Do not change the pipeline’s heartbeat. Anna later sets the model and division of patients.
 
-## Okna i granice rytmów — propozycja
+## Windows and Rhythm Limits — Proposal
 
-MIT: rozważyć 10-sekundowe fragmenty całkowicie wewnątrz jawnie opisanych stanów rytmu. Nie przekraczać UNKNOWN ani przejść; propozycja wymaga jeszcze wyboru marginesu bezpieczeństwa wokół granic. Krótsze epizody zachować w audycie i ewentualnie osobnym celu krótkich napadów, nie dopełniać ich do 10 s etykietą z innego rytmu. Finalny stan przy EOF jest cenzorowany. Powtarzające się/overlapping okna tej samej osoby nie są niezależnymi osobami. Nie generowano tych okien w tym etapie.
+For MIT-BIH, consider 10-second excerpts entirely within explicitly annotated rhythm states. Do not cross UNKNOWN or a state boundary. The proposal still requires a safety margin around boundaries. Keep shorter episodes in the audit and consider a separate short-event target. Avoid padding their labels to 10 s with a different rhythm. The final state is right-censored at EOF. Repeated or overlapping windows from one patient are dependent. This phase did not generate those windows.
 
-PTB: pojedynczy pełny rekord 10 s nie ma granic rytmu. Zachować etykietę jako statement-level/weak temporal label. Nie udawać pewności, że każda próbka zawiera ten sam rytm. Rekordy z mnogimi rytmami wymagają jawnej polityki multi-label albo przeglądu i udokumentowanego wykluczenia w przyszłym, osobnym wariancie. Nie wybierać etykiety wyłącznie na podstawie maksymalnej likelihood, gdy 0 oznacza unknown.
+PTB: A single full record of 10 s has no rhythm boundaries. Keep the label as a statement-level/weak temporal label. Do not pretend to be sure that each sample contains the same rhythm. Records with multiple rhythms require a clear multi-label policy or review and documented exclusion in a future, separate variant. Do not select the label solely on the basis of the maximum likelihood when 0 means unknown.
 
-## Fs, kanały i filtry — parametry do zatwierdzenia, nie zmiana defaultów
+## Fs, channels and filters — parameters for approval, not change defaults
 
-- Dla prostego przyszłego baseline PTB można rozważyć udostępnioną wersję 100 Hz i zachowanie wszystkich 12 odprowadzeń w tym zadaniu. Wersja 500 Hz jest alternatywą, jeżeli potrzebna będzie większa szczegółowość; to nie zostało rozstrzygnięte eksperymentem.
-- Dla ewentualnego wspólnego zadania z MIT trzeba jawnie ustalić docelowe fs i resampling antyaliasingowy oraz przeliczenie współrzędnych czasu. Nie wystarczy skrócić wektor ani powielić próbki. Żadnego resamplingu teraz nie implementowano.
-- Nie redukować 12 kanałów do dwóch po samej pozycji indeksu. Dobór odprowadzeń i ograniczenia MLII vs II należy omówić, nie maskować ich nazwą. Utrzymywać dwa kontrakty wejścia jest prostsze niż wymuszać jeden model.
-- Dotychczasowe 0,5–45 Hz jest zweryfikowane technicznie dla heartbeat MIT, nie jako optymalny zestaw dla wszystkich zadań PTB. Dla rytmu trzeba obejrzeć zachowanie P, QRS i czasów RR oraz artefakty na 10-sekundowym rekordzie. Filtr może tłumić ważne szczegóły morfologii; to wymaga kontroli, bez deklaracji klinicznej poprawności.
-- Przy 100 Hz Nyquist to 50 Hz: nie dokładać notch 50/60 Hz po downsamplingu, używać kontroli widma i wiedzy o aliasingu. Istniejący filtr odrzuca notch równy/wyższy od Nyquista. Nie wymuszać historycznych ustawień sygnału 360/500 Hz na 100 Hz.
-- Zero-phase nadal jest offline; krótki zapis ma inne problemy brzegowe niż długi Holter. Dla MIT można filtrować pełny dopuszczony kontekst przed wyświetleniem/wycięciem fragmentu; dla PTB dysponujemy tylko 10 s. Nie kopiować kontekstu przez granice niezależnych zapisów lub przyszłych podziałów.
+- For a simple future PTB baseline you can consider the available version of 100 Hz and keep all 12 withdrawals in this task. 500 Hz version is an alternative if you need greater detail; this has not been resolved with an experiment.
+- For a possible common task with MIT, you need to clearly determine the target fs and anti-aliasing resampling and time coordinates. It is not enough to shorten the vector or duplicate the sample. No resampling has now been implemented.
+- Do not reduce 12 channels to two after the index position itself. Selection of drop-offs and limitations of MLII vs II should be discussed, not masked by their name. Maintaining two entry contracts is easier than forcing one model.
+- The current 0.5–45 Hz is technically verified for heartbeat MIT, not as an optimal set for all PTB tasks. For rhythm you need to watch the P, QRS and RR behavior and artifacts at a 10-second record. Filter can suppress important details of morphology; this requires control, without a clinical declaration of correctness.
+- At 100 Hz, Nyquist is 50 Hz. Check the spectrum and consider aliasing before selecting a filter. Do not add a 50/60 Hz notch after downsampling. The existing filter rejects a notch at or above Nyquist. Reassess settings designed for 360/500 Hz before using them at 100 Hz.
+- Zero-phase filtering is offline. Short recordings have different boundary effects from long Holter recordings. MIT-BIH can use the permitted full context before displaying or cutting a snippet. PTB-XL provides 10 s. Keep the filter context within each independent recording or future partition.
 
-## Normalizacja
+## Normalization
 
-Obecny heartbeat dataset pozostaje bez zmian: osobne mean/std pełnego ok. 30-minutowego rekordu i kanału. Proste zastosowanie identycznej funkcji do PTB da statystyki z 10 s, a nie z 30 min — formalnie ta sama transformacja nie oznacza tej samej domeny.
+The current heartbeat dataset remains unchanged: a separate mean/std full of about 30 minutes of record and channel. Simple application of an identical function to the PTB will give statistics from 10 s rather than 30 min — formally the same transformation does not mean the same domain.
 
-Dla przyszłego, odrębnego rytmowego kontraktu można rozważyć Z-score per 10-sekundowa obserwacja/per kanał jako jawny baseline offline. Jest to propozycja, nie wykonana zmiana ustawień. Usuwa ona skalę fizyczną i może wzmacniać szum w kanałach o niskiej amplitudzie; wymaga obecnej polityki kanałów stałych i przeglądu jakości. Alternatywą są zamrożone parametry global training-only; te wymagają wcześniejszego splitu Anny, więc nie są tutaj dopasowane. Nie wyliczać wspólnych parametrów na całej połączonej bazie lub na walidacji/test.
+A separate future rhythm workflow could use Z-score per 10-second observation and per channel as an offline baseline. This proposal preserves existing preprocessing. Use the same context at validation and inference and fit pooled statistics only on training data if that option is chosen.
 
-Każdy przyszły eksport musi jednoznacznie opisywać fs, jednostki, kanały, zakres statystyk, kontekst filtracji, granice okna i semantykę etykiety. W ten sposób nowa procedura może być konsekwentnie odtworzona bez niejawnego wykorzystywania przyszłych próbek niedostępnych w docelowym użyciu.
+Each future export must clearly describe fs, units, channels, range of statistics, filtering context, window limits and label semantics. Thus, the new procedure can be consistently reconstructed without the secret use of future samples not available in the target use.
 
-## Bramka danych przed następną fazą
+## Data gate before next phase
 
-Dla każdej proponowanej klasy potrzebne są rzeczywiste częstości i liczby pacjentów PTB-XL, jakość labeli, współwystępowanie oraz długość/zakres sygnału. Brakujących rytmów i osób nie tworzymy przez padding, oversampling ani progi HR. Nie wolno nazywać nieopisanych odcinków „normal”. Brak niezależnych pacjentów dla SBR/10s-VT w MIT oznacza ograniczenie wykonalności, a nie błąd do naprawienia losowym splitem.
+For each proposed class, establish the actual PTB-XL record and patient counts, label quality, co-occurrence and signal duration or coverage. Padding, oversampling and heart rate thresholds do not add patients or missing rhythms. Unreported episodes remain unknown. In MIT-BIH the scarcity of independent patients for SBR and 10 s VT limits feasibility and cannot be corrected with a random split.
 
-Najbliższy etap powinien pozostać metadanymi PTB-XL; pełne preprocessing i model wymagają osobnej zgody. Po uzyskaniu dostępu można pobrać tylko dwa pliki CSV do nowego katalogu, bez sygnałów:
+The next step should remain PTB-XL metadata; full preprocessing and model require separate consent. After access, only two CSV files can be downloaded into the new directory, without signals:
 
 ```bash
 cd ~/Pulpit/ECG-APP
@@ -81,13 +81,13 @@ PY
   --output-dir results/preprocessing/phase11_rhythm_audit_with_metadata
 ```
 
-To instrukcja na przyszłość; pobranie w bieżącym środowisku nie powiodło się z powodu DNS. Sam audyt CSV nie trenuje i nie przetwarza waveformów. Liczby i hashe plików należy potem jawnie dołączyć do nowej wersji audytu, zachowując tę wersję jako dokumentację obecnego stanu wiedzy.
+These instructions describe future work. DNS blocked the download in the audit environment. The CSV audit does not train models or process waveforms. Verify dataset counts and file hashes once the original files are available.
 
-## Źródła
+## Sources
 
 - https://physionet.org/content/ptb-xl/1.0.3/
 - https://physionet.org/content/ptb-xl/1.0.3/scp_statements.csv
 - https://physionet.org/content/ptb-xl/1.0.3/records500/00000/00001_hr.hea
 - https://archive.physionet.org/physiobank/database/html/mitdbdir/intro.htm
 - https://archive.physionet.org/physiobank/annotations.shtml
-- Lokalny audyt adnotacji WFDB w `results/preprocessing/phase11_rhythm_audit/`.
+- Local WFDB annotation audit in `results/preprocessing/phase11_rhythm_audit/`.

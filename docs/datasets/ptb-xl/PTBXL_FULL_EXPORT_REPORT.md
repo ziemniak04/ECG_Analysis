@@ -2,37 +2,38 @@
 
 > **Historical status.** Checkpoint B exported 3 verified recordings before a DNS error. The later complete run exported 19,605 recordings. For the completed cohort and verification, see the [final ECG data validation report](../../preprocessing/FINAL_ECG_DATA_VALIDATION_REPORT.md) and the [final dataset handoff](../mit-bih/ECG_DATA_HANDOFF_FOR_ANNA.md).
 
-**Aktualny stan: przerwanie pobierania przez DNS; pełny dataset nie jest gotowy dla Anny.** Zgoda na checkpoint B została udzielona. Uruchomiono rzeczywisty downloader S3; trzy kolejne próby pobrania `records100/00000/00004_lr.hea` zakończyły się `URLError: [Errno -2] Name or service not known`. Dodatkowa próba curl zgłosiła `Could not resolve host: physionet-open.s3.amazonaws.com`. Nie jest to dowód braku pliku na serwerze ani uszkodzenia ECG.
 
-- Nowe kompletne zapisy pobrane w tej próbie: **0**. Osiem zapisów pilota pozostaje lokalnie; pipeline w porządku rosnącym ecg_id dotarł do trzech z nich przed pierwszą próbą pobrania nowego.
-- Poprawnie przetworzone i wyeksportowane rzeczywiste zapisy: **3**, ecg_id **1, 2, 3**, od **3 pacjentów**.
-- Błędy próby pobrania: **1** (ecg_id 4, DNS). Jeszcze niepróbowane: **19601**. Do dokończenia eksportu pozostaje łącznie **19602** ECG.
-- Nie odrzucono ani nie zastąpiono żadnego wybranego rekordu. Nie zmieniono kohorty: **19605 ECG / 17223 pacjentów**. Nie wykryto klinicznej ani strukturalnej niespójności w trzech odczytanych zapisach; dostępność/ważność pozostałych waveformów nie została potwierdzona.
+**Status at checkpoint B: the S3 download stopped because of DNS and the export was incomplete.** After approval, three attempts to fetch `records100/00000/00004_lr.hea` returned `URLError: [Errno -2] Name or service not known`. A separate curl request reported `Could not resolve host: physionet-open.s3.amazonaws.com`. This was a network failure and did not establish that the ECG was missing or corrupt.
 
-| Rytm | Rzeczywisty częściowy eksport | Wybrana kohorta docelowa |
-|---|---:|---:|
+- New complete records taken in this test: **0**. Eight pilot records remain locally; pipeline in the ascending order of ecg_id reached three of them before the first attempt to download a new one.
+- Correctly processed and exported actual records: **3**, ecg_id **1, 2, 3**, from **3 patients**.
+- Download attempt errors: **1** (ecg_id 4, DNS). Not yet tested: **19601**. Total exports remain until completion **19602** ECG.
+- No selected record was excluded or replaced. The cohort remained **19605 ECGs / 17223 patients**. The report found no clinical or structural inconsistencies in the three records it could read. The remaining waveform availability and validity were unverified.
+
+| Rhythm | Partial export at checkpoint B | Target cohort |
+| --- | ---: | ---: |
 | SR | 2 | 16687 |
 | AFIB | 0 | 1484 |
 | STACH | 0 | 805 |
 | SBRAD | 1 | 629 |
 
-Te liczby częściowe nie są końcowym rozkładem pełnego datasetu i nie uzasadniają treningu.
+These partial numbers are not the final distribution of the full dataset and do not justify training.
 
-## Zachowany postęp i integralność
+## Progress and integrity retained
 
-Wyjście: `data/processed/ptbxl_rhythm_v1/recordings/00001_rhythm.npz`, `00002_rhythm.npz`, `00003_rhythm.npz`. Każdy ma float32 X `[12,1000]`, skalarny y int64, oryginalne ecg_id/patient_id/strat_fold, SCP, nazwy odprowadzeń, 100 Hz oraz konfigurację. Wariant logiczny aktualnego częściowego X: `[3,12,1000]`.
+Output: `data/processed/ptbxl_rhythm_v1/recordings/00001_rhythm.npz`, `00002_rhythm.npz`, `00003_rhythm.npz`. Each has a float32 X `[12,1000]`, scalar y int64, original ecg_id/patient_id/strat_fold, SCP, lead names, 100 Hz and configuration. The logical variant of the current partial X: `[3,12,1000]`.
 
-Aktywny raport tej próby i CSV: `data/processed/ptbxl_rhythm_v1/runs/4760b72c29934d1ab406cf7b9ded933a`. Manifest: `data/processed/ptbxl_rhythm_v1/runs/4760b72c29934d1ab406cf7b9ded933a/PTBXL_DOWNLOAD_MANIFEST.json`. Wszystkie **19605** wybrane ID są w nim jawnie oznaczone jako exported / failed / not_attempted, bez pominięcia ogona po przerwaniu. Rootowe `PTBXL_DOWNLOAD_MANIFEST.json` i CSV pozostają historycznym checkpoint A; do oceny aktualnego postępu używać plików z powyższego run.
+The checkpoint B run and CSVs are in `data/processed/ptbxl_rhythm_v1/runs/4760b72c29934d1ab406cf7b9ded933a`. Its manifest is `data/processed/ptbxl_rhythm_v1/runs/4760b72c29934d1ab406cf7b9ded933a/PTBXL_DOWNLOAD_MANIFEST.json`. All **19605** selected IDs are marked exported, failed or not_attempted. The saved [`PTBXL_DOWNLOAD_MANIFEST.json`](../../../results/dataset_audits/ptb-xl/PTBXL_DOWNLOAD_MANIFEST.json) and companion CSVs now under results/dataset_audits/ptb-xl document checkpoint A.
 
-Niezależna kontrola SHA256 wszystkich trzech eksportów i źródeł, pełnej zgodności wierszy metadata, etykiet i foldów oraz ponownego przeliczenia X zakończyła się pomyślnie. Zestawiono też tabelę klas i foldów z rzeczywistymi NPZ. Nie ma wspólnych globalnych statystyk normalizacji: nadal Z-score per recording/per lead po filtrach Butterwortha 0,5/45 Hz, order 4, zero-phase, bez notch. Oryginalna konfiguracja fazy 13 pozostała identyczna. Tożsamość datasetu wiąże metadane, kohortę i hashe kodu.
+Independent SHA-256 checks of the three exports and their sources passed, as did a comparison of full metadata rows, labels, folds and recomputed X. Class and fold tables were compared with the NPZ files. Normalization remains Z-score per recording and lead after order 4 zero-phase Butterworth filtering at 0.5/45 Hz with the notch disabled. The phase 13 configuration was preserved. Dataset identity binds the metadata, cohort and code hashes.
 
-Kod fazy 14 otrzymał kontrolę zatrzymania CLI po pierwszym wyczerpanym błędzie oraz jawne rozróżnienie failed/not_attempted; nie zmieniono numerycznego preprocessing ani modułów faz 10–13. Test zatrzymania sprawdza zapis postępu i zwolnienie locków. Wcześniejsze dane MIT-BIH, pilot, CSV źródłowe i raporty faz 10–13 są zachowane. Sprawdzono SHA256 151 wcześniejszych plików (zmieniono wyłącznie dozwolone pliki fazy 14 i dwa wskazane raporty) oraz zgodność 676 plików źródłowych MIT-BIH z fazą 10. Kopie obu raportów sprzed aktualizacji zachowano w katalogu checkpoint B.
+The phase 14 code received control of the CLI stop after the first exhausted error and the public distinction failed/not_attempted; no numerical preprocessing or phase modules 10–13 were changed. The stop test checks the progress record and slows the locks. Previous MIT-BIH data, pilot, CSV source and phase 10–13 reports are preserved. SHA256 151 previous files were tested (only permitted phase 14 files and two indicated reports were changed) and 676 MIT-BIH source files were compatible with phase 10. Copies of both reports prior to the update were preserved in checkpoint B directory.
 
-## Testy i odtworzenie
+## Tests and reproduction
 
-`.venv/bin/python -m pytest`: **465 passed**, 0 failed, 0 skipped, 110,10 s; 222 ostrzeżenia deprecacyjne WFDB/pandas. Wynik testów nie oznacza walidacji niepobranych waveformów. Logi i niezależne kontrole: `results/preprocessing/phase14_checkpoint_b/` (`execution.log`, `pytest.log`, `export_integrity.json`, `verified_exports.csv`, `final_verification.json`).
+`.venv/bin/python -m pytest`: **465 passed**, 0 failed, 0 skipped, 110.10 s; 222 deprecation warnings WFDB/pandas. Test result does not mean validation of undownloaded waveforms. Logs and independent controls: `results/preprocessing/phase14_checkpoint_b/` (`execution.log`, `pytest.log`, `export_integrity.json`, `verified_exports.csv`, `final_verification.json`).
 
-Po przywróceniu dostępu DNS/HTTPS do S3, w terminalu VS Code z katalogu projektu:
+After restoring DNS/HTTPS access to S3, in the VS Code terminal from the project directory:
 
 ```bash
 cd ~/Pulpit/ECG-APP
@@ -40,78 +41,78 @@ cd ~/Pulpit/ECG-APP
 .venv/bin/python -m pytest
 ```
 
-Zgoda użytkowniczki na to wykonanie została już udzielona. Powtórzenie polecenia zachowuje ten sam katalog, weryfikuje gotowe NPZ bez nadpisania i wznawia pliki tymczasowe. Nie należy usuwać poprawnych eksportów ani zmieniać konfiguracji. Locki z tej próby zostały prawidłowo zwolnione. Każda kolejna próba dostanie osobny katalog run; po wznowieniu należy wskazać nowy manifest i sprawdzić `status == "complete"`, 19605 poprawnych zapisów, 17223 pacjentów, cztery docelowe liczby klas i checksum wszystkich eksportów. Poważny błąd walidacji zatrzyma CLI bez zmiany zasad selekcji.
+The operator had approved this execution. The command keeps the dataset directory, verifies existing NPZs without overwriting and resumes temporary files. It released the locks from the attempt. Each subsequent attempt writes its own run directory. Verify `status == "complete"`, 19605 successful recordings, 17223 patients, the four class counts and all output hashes in the completed run. Validation failures stop the CLI without changing selection rules.
 
-Nie trenowano modeli, nie tworzono splitów, nie balansowano danych, nie wdrażano Streamlit ani fazy 15. Obecnie blokadą jest rozwiązywanie nazwy S3 w środowisku wykonawczym.
+Checkpoint B introduced no training, splits, balancing, Streamlit changes or phase 15 work. The obstacle at the time was DNS resolution for S3.
 
 ---
 
-## Zachowany historyczny raport checkpoint A
+## Historical checkpoint A report
 
-# Phase 14 — checkpoint A: pełny pipeline PTB-XL przygotowany, bez bulk download
+### Phase 14 — checkpoint A: full pipeline PTB-XL prepared, without bulk download
 
-Status: **oczekuje na wyraźną zgodę Magdaleny na checkpoint B**. Nie rozpoczęto pobierania zbiorczego ani pełnego eksportu. Nie utworzono docelowego `data/processed/ptbxl_rhythm_v1/`.
+Status: ** looks forward to Magdalena's express consent to checkpoint B**. No bulk download or full export has been started. No target `data/processed/ptbxl_rhythm_v1/` has been created.
 
-## Zweryfikowane liczby
+## Verified numbers
 
-Niezależna rekonstrukcja z rzeczywistych lokalnych CSV i porównanie z istniejącym audytem: **19605 ECG / 17223 pacjentów**, 12 rozpoznanych kodów rytmu. SR=16687, AFIB=1484, STACH=805, SBRAD=629. Brak rozbieżności względem fazy 12. Brak progów likelihood/jakości, brak zamiany braków na SR. Zachowano oryginalne SCP, identyfikatory i foldy.
+The independent reconstruction from local CSVs matched the existing phase 12 audit: **19605 ECGs / 17223 patients**, 12 recognized rhythm codes, and SR=16687, AFIB=1484, STACH=805, SBRAD=629. The cohort retained original SCP codes, identifiers and folds, without likelihood or quality thresholds or assigning missing labels to SR.
 
-Wymagane pliki: **39210** (.hea + .dat), wyłącznie records100 ze ścieżek filename_lr. Lokalnie ponownie odczytano WFDB i zweryfikowano osiem par pilota (**16 plików**), bez nadpisywania. Pozostało **39194 plików** poza zweryfikowanymi parami. Nowo pobrane w fazie 14: **0**. Pełny eksport: **0**. To nie jest raport ukończonego datasetu.
+Required files: **39210** (.hea + .dat), only records100 from filename_lr tracks. Locally read the WFDB and verified eight pairs of pilots (**16 files**), without overwriting. Remains **39194 files** outside verified pairs. Newly downloaded in phase 14: **0**. Full export: **0**. This is not a completed dataset report.
 
-Wszystkie 18869 pacjentów źródła mają spójny pojedynczy strat_fold. Kohorta zachowuje istniejące foldy, nie tworzy podziałów. Rozkłady wybranych rekordów i pacjentów per klasa/fold: wymagane CSV w katalogu projektu; exported=0 oznacza brak wykonania pełnego eksportu, nie brak poprawnych zapisów pilota.
+All 18869 patients in the source metadata had one consistent strat_fold. The cohort preserves those folds. The audit CSVs give record and patient counts per class and fold. At checkpoint A, exported=0 meant that full export had not run. The verified pilot remained available.
 
-## Dysk i transfer
+## Storage and transfer
 
-- Dane .dat pełnej kohorty: 470520000 bajtów, wynik kontraktu 1000×12×2 bajty (potwierdzonego dla lokalnego pilota).
-- Część .dat poza zweryfikowanymi parami: **470328000 bajtów** (około 470,33 MB). Inny format pliku zostanie zgłoszony jako błąd, nie zostanie przycięty.
-- Dokładny łączny transfer wraz z nagłówkami: **nieznany**. Nie wykonywano 39210 żądań HEAD ani zdalnego listowania.
-- Nieskompresowane X: 941040000 bajtów, y: 156840 bajtów. Stopień kompresji, narzut JSON/NPZ, bloki filesystemu i miejsce stagingu nie są dokładnie znane. Znane składniki budżetu: 1411524840 bajtów (~1,412 GB); to nie całkowite wymaganie ani górna granica.
-- Dostępne miejsce podczas dry-run: **379015442432 bajtów** (~379,02 GB / 352.99 GiB). Nie wykryto lokalnej blokady pojemności dla znanych składników. Stan dysku należy sprawdzić ponownie przed checkpoint B.
+- The .dat files of full cohort: 470520000 bytes, contract result 1000×12×2 bytes (confirmed for local pilot).
+- Part of .dat outside verified pairs: **470328000 bytes** (approximately 470.33 MB). Another file format will be reported as an error, it will not be cut.
+- Accurate total transfer with headers: **unknown**. No 39210 HEAD requests or remote listing were executed.
+- Uncompressed X: 941040000 bytes, y: 156840 bytes. Compression rate, JSON/NPZ charge, filesystem blocks, and staging site are not exactly known. Known budget components: 1411524840 bytes (~1,412 GB); this is not a total requirement or an upper limit.
+- Available during the dry-run: **379015442432 bytes** (~379.02 GB / 352.99 GiB). No local capacity lock for known ingredients has been detected. Disk status should be checked again before checkpoint B.
 
-## Implementacja i odtwarzanie
+## Implementation and reproduction
 
-Nowy niezależny moduł `src/ptbxl_bulk.py`, testy `tests/test_ptbxl_bulk.py`. Moduł reuse'uje istniejący odczyt WFDB, filtrację, normalizację i format pojedynczego NPZ. Nie modyfikuje wcześniejszych modułów ani konfiguracji. Wersja datasetu ptbxl-rhythm-v1 ma osobną regułę pełnej kohorty; wersja numerycznego przetwarzania pozostaje identyczna z fazą 13.
+The new independent module `src/ptbxl_bulk.py`, tests `tests/test_ptbxl_bulk.py`. The module reuses the existing WFDB reading, filtering, normalization and format of a single NPZ. It does not modify previous modules or configurations. The dataset version of ptbxl-rhythm-v1 has a separate rule of full cohort; the digital processing version remains identical to phase 13.
 
-Dry-run bez sieci i bez efektów zapisu poza jawnie wybranym nowym raportem:
+Dry-run without network and without write effects outside the openly selected new report:
 
 ```bash
 cd ~/Pulpit/ECG-APP
 .venv/bin/python -m src.ptbxl_bulk
-# Opcjonalnie raport pod NOWĄ ścieżką:
+# Optionally, a report under a NEW path:
 .venv/bin/python -m src.ptbxl_bulk --dry-run-report results/preprocessing/phase14_checkpoint_a/dry_run_second.json
 .venv/bin/python -m pytest
 ```
 
-**Wyłącznie po wyraźnej zgodzie użytkowniczki** (nie wykonano na checkpoint A):
+**Only after express consent of the user** (not made on checkpoint A):
 
 ```bash
 .venv/bin/python -m src.ptbxl_bulk --execute --approve-bulk
 ```
 
-To samo polecenie wznawia pełną pracę. Flaga jest jawnym potwierdzeniem operatora; kod nie interpretuje samego uruchomienia jako zgody. Brak flagi blokuje wykonanie. Endpoint https://physionet-open.s3.amazonaws.com/ptb-xl/1.0.3/ został wskazany przez użytkowniczkę po udanym pilocie; jego bieżąca dostępność nie była badana na checkpoint A.
+The same command resumes full operation. The flag is an open confirmation of the operator; the code does not interpret the launch itself as consent. No flag blocks execution. Endpoint https://physionet-open.s3.amazonaws.com/ptb-xl/1.0.3/ was indicated by the user after a successful pilot; its current availability was not tested on checkpoint A.
 
-## Pobieranie, awarie i wznowienie
+## Downloads, failures and resumption
 
-Pobierane są tylko pary wybranej kohorty. Oryginalne pliki nigdy nie są nadpisywane. Każda istniejąca para musi przejść walidację WFDB przed pominięciem pobierania. Wznowienie używa plików `.part` w `data/ptbxl/.phase14_staging/`, HTTP Range i kontroli Content-Range; jeśli serwer ignoruje Range, tylko plik tymczasowy zaczyna się od nowa. Content-Length, oczekiwany rozmiar danych oraz ograniczenie wielkości nagłówka są sprawdzane. Próby: 3, timeout 30 s na operację socketu, exponential backoff 1/2 s (ogólny limit 30 s). Nie wymaga AWS CLI ani poświadczeń.
+Only pairs of selected cohorts are downloaded. Original files are never overwritten. Each existing pair must pass the WFDB validation before missing the download. Resume uses `.part` files in `data/ptbxl/.phase14_staging/`, HTTP Range and Content-Range control; if the server ignores Range, only the temporary file starts again. Content-Length, expected data size and limit on header size are checked. Trials: 3, timeout 30 s for socket operation, exponential backoff 1/2 s (general limit 30 s). It does not require an AWS CLI or certification.
 
-Kompletna para stagingu musi przejść walidację nagłówka, ecg_id, 12 kanałów, 100 Hz, 1000 próbek, kolejności, mV, kalibracji, checksum i wartości skończonych. Dopiero wtedy następuje atomowa instalacja bez nadpisania (`os.link`) na tym samym filesystemie. `.part` do ukończonego pliku stagingu przechodzi atomowo (`os.replace`). To operacje wyłącznie na plikach zarządzanych przez nowy downloader. Jeśli przerwanie nastąpi między instalacją nagłówka i danych, następny run kończy parę po ponownej walidacji.
+The complete pair of staging must pass the validation of the header, ecg_id, 12 channels, 100 Hz, 1000 samples, order, mV, calibration, checksum and finite values. Only then does the atomic installation without overwriting (`os.link`) on the same filesystem. `.part` to the completed staging file passes atomicly (`os.replace`). These are only operations on files managed by the new downloader. If the interruption occurs between header and data installation, the next run ends the pair after revalidation.
 
-Nie ma serwerowych SHA256 pobranych z zaufanej listy; zapisujemy lokalne SHA256 i sprawdzamy sumy kanałów WFDB (niekryptograficzne). HTTP Range nie zapewnia sam w sobie niezmienności zdalnego obiektu; pełna para jest sprawdzana przed publikacją. Nie twierdzimy, że te kontrole dowodzą poprawności klinicznej etykiety.
+The run did not retrieve a trusted list of server SHA-256 hashes. we save local SHA256 and check the totals of WFDB channels (non-cryptographic). HTTP Range does not in itself provide the invariability of the remote object; the full pair is checked before publication. We do not claim that these checks prove the clinical correctness of the label.
 
-Awaria sieci: pozostawić staging i ponownie uruchomić po przywróceniu połączenia. Plik o błędnej checksum, niepoprawnym formacie lub istniejący uszkodzony oryginał: sprawdzić wskazaną ścieżkę i po świadomej decyzji operatora przenieść do kwarantanny; program nie usuwa ani nie zastępuje go automatycznie. Nierozwiązany błąd pozostaje jawny w manifeście. Lock zapobiega równoczesnym zapisom; po twardym przerwaniu operator musi najpierw upewnić się, że proces nie działa, przed usunięciem stale `.run.lock` lub `.download.lock`. Nie uruchamiać równolegle niezależnych downloaderów w tych samych katalogach.
+Network failure: leave staging and restart when connection is restored. A file with a mistaken checksum, incorrect format or existing damaged original: check the specified path and after the informed decision of the operator move it to quarantine; the program does not remove or replace it automatically. Unsolved error remains manifest in the manifest. The lock prevents simultaneous runs; after a hard break, the operator must first ensure that the process is not working, before permanently removing `.run.lock` or `.download.lock`. Do not run parallel independent downloaders in the same folders.
 
-## Eksport i manifesty
+## Exports and manifests
 
-Każdy poprawny rekord: float32 `[12,1000]` plus int64 y i wszystkie metadane. Przetwarzanie ma stały niski koszt pamięci na sygnał. Nowy run zapisuje własny `runs/<run_id>/events.jsonl` po każdym rekordzie, a po zakończeniu `PTBXL_DOWNLOAD_MANIFEST.json`, oba CSV i `PTBXL_FULL_EXPORT_REPORT.md`. Historia wcześniejszych runów pozostaje zachowana. W razie przerwania przed raportem końcowym dostępny jest dziennik JSONL; nowy run ponownie sprawdza cały zakres.
+Each exported record holds float32 `[12,1000]`, int64 y and associated metadata. Processing uses a bounded amount of memory per recording. A run appends to `runs/<run_id>/events.jsonl` after each record. It writes its own manifest, two CSVs and Markdown report at completion. Earlier run artifacts remain intact. If interrupted, the JSONL log preserves progress and a later run rechecks the full inventory. The run directory contains its own manifest (`runs/<run_id>/PTBXL_DOWNLOAD_MANIFEST.json`) and report (`runs/<run_id>/PTBXL_FULL_EXPORT_REPORT.md`) alongside the CSVs.
 
-`dataset_identity.json` wiąże kohortę, metadane, dokładną konfigurację i hashe kodu. Zmiana tożsamości wymaga nowego katalogu wersji. Gotowe NPZ są niezmienne. Wznowienie odczytuje źródło, przelicza rekord i porównuje **wszystkie pola** z istniejącym NPZ; nie polega jedynie na obecności nazwy pliku. Round-trip oraz SHA256 są zapisywane w manifeście. Kolejność zawsze rosnąca po ecg_id; końcowe N wynika z faktycznie poprawnych rekordów, nigdy z wymuszania oczekiwanej liczby. Pliki tymczasowe NPZ po twardym przerwaniu mogą pozostać w `.pending`; nie są publikowanymi shardami i wymagają ręcznego przeglądu.
+`dataset_identity.json` binds the cohort, metadata, exact configuration and code hashes. A changed identity requires a new version directory. Exported NPZs are immutable. Resumption reads the source, recomputes the record and compares **all fields** against the existing NPZ. The manifest records readback and SHA256 results. Records remain sorted by ecg_id and the final N counts actual successful records. Interrupted runs can leave unpublished temporary NPZs in `.pending` for manual review.
 
-Rootowe wymagane raporty/CSV/manifest obecnie dokumentują checkpoint A. Checkpoint B zapisuje nowe raporty we własnym katalogu run, nie nadpisuje checkpoint A. Instrukcje interfejsu: `PTBXL_DATASET_FOR_ANNA.md`. Duże przetworzone pliki pozostają objęte istniejącym `.gitignore`; bazy i stagingu nie dodawać do Git.
+The archived CSVs and manifest under results/dataset_audits/ptb-xl document checkpoint A. Checkpoint B wrote its own run directory and preserved checkpoint A. See [`PTBXL_DATASET_FOR_ANNA.md`](PTBXL_DATASET_FOR_ANNA.md) for the data interface. Git ignores the large processed outputs, original waveforms and staging files. See `.gitignore` for the excluded paths.
 
-## Kontrole i granice fazy
+## Checks and phase scope
 
-Rzeczywistą walidację wykonano dla ośmiu istniejących waveformów pilota, nie dla pozostałych zapisów. Kontrolowane syntetyczne fixture'y testują HTTP, awarie, resume i eksport; nie są dowodem poprawności niepobranych danych klinicznych. Nie wprowadzono splitów, balansowania, modeli, treningu, ewaluacji ani Streamlit. Pełne wyniki testów i zachowanie wcześniejszych plików będą zapisane w `results/preprocessing/phase14_checkpoint_a/final_verification.json`.
+The actual validation was carried out for eight existing waveform pilots, not for other records. Controlled synthetic fixtures test HTTP, failures, resume and export; they are not proof of the correctness of uncollected clinical data. No splits, balances, models, training, evaluation or Streamlit were introduced. Full test results and behavior of previous files will be stored in `results/preprocessing/phase14_checkpoint_a/final_verification.json`.
 
-Źródła: rzeczywiste lokalne CSV i raporty faz 12–13; [PTB-XL 1.0.3](https://physionet.org/content/ptb-xl/1.0.3/); publiczny S3 użyty w pilocie. Wcześniejszy plan fazy 14 zachowuje historyczną informację o blokadzie DNS; został celowo nietknięty. Nowy raport opiera się na istniejącym udanym manifeście `phase13_ptbxl_pilot_verified`.
+Sources: actual local CSV and phase reports 12–13; [PTB-XL 1.0.3](https://physionet.org/content/ptb-xl/1.0.3/); public S3 used in the pilot. The earlier phase 14 plan retains historical information about the DNS lock; has been deliberately intact. The new report is based on the existing successful manifesto `phase13_ptbxl_pilot_verified`.
 
-Końcowa sesja testów: **464 passed**, 0 failed, 0 skipped, 103,48 s; 219 ostrzeżeń deprecacyjnych zależności WFDB/pandas. Nowe testy fazy 14: 26. Kontrola SHA256: 143 wcześniejszych plików bez zmian; 676 plików źródłowych MIT-BIH zgodnych z fazą 10. Nie utworzono katalogu pełnego eksportu ani stagingu pobierania. Nowy `data/ptbxl/.gitignore` wyklucza waveformy i staging, pozostawiając metadane możliwe do śledzenia.
+The historical test session recorded **464 passed**, 0 failed, 0 skipped in 103.48 s, with 219 WFDB/pandas deprecation warnings. Phase 14 added 26 tests. SHA-256 checks confirmed preservation of 143 earlier files and agreement for 676 MIT-BIH source files from phase 10. Checkpoint A did not create the full export or download staging directory. The added `data/ptbxl/.gitignore` excludes waveforms and staging while allowing versioned metadata.

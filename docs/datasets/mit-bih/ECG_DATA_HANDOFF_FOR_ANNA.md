@@ -1,25 +1,25 @@
-# Dane ECG — finalne przekazanie dla Anny
+# Final ECG dataset handoff
 
-**Zweryfikowano oba kompletne eksporty.** Projekt zawiera dwa osobne zadania: klasyfikację uderzeń MIT-BIH i nazwanych rytmów PTB-XL. Nie łączyć ich tablic X, indeksów y ani identyfikatorów pacjentów. Dokument potwierdza inżynierię danych, nie skuteczność ani kliniczną przydatność przyszłego modelu.
+**Both complete exports were verified.** MIT-BIH heartbeat classification and PTB-XL rhythm classification use separate inputs, label indices and patient identifiers. This handoff documents data preparation and integrity. Model performance and clinical utility were outside the scope.
 
-## Lokalizacja i reprezentacja
+## Locations and representation
 
-Wszystkie ścieżki względem `~/Pulpit/ECG-APP`; interpreter `.venv/bin/python`.
+Paths are relative to the project root. The examples use `.venv/bin/python`.
 
-| Dataset | Lokalizacja i manifest | Logiczny X | y | fs |
+| Dataset | Location and manifest | Logical X | y | Sampling rate |
 |---|---|---|---|---|
 | MIT-BIH heartbeat | `data/processed/ecg_dataset_v1/`, `dataset_metadata.json` | float32 `[109452,2,252]` | int64 `[109452]` | 360 Hz |
 | PTB-XL rhythm | `data/processed/ptbxl_rhythm_v1/`, `runs/90b449bf54b649509519747f417b9e5e/PTBXL_DOWNLOAD_MANIFEST.json` | float32 `[19605,12,1000]` | int64 `[19605]` | 100 Hz |
 
-Nie istnieje jedna scalona tablica N w pamięci: MIT-BIH ma 48 shardów `recordings/<record_id>.npz`, każdy `[n,2,252]`; PTB-XL ma 19605 plików `recordings/<ecg_id:05d>_rhythm.npz`, każdy `[12,1000]` i skalarny y. Duże archiwa należy czytać po shardzie/rekordzie. Skompresowane NPZ nie zapewniają efektywnego mmap; odczyt rozpakowuje pojedynczy plik. Wszystkie loadery używają `allow_pickle=False`.
+MIT-BIH stores 48 shards as `recordings/<record_id>.npz`, each with shape `[n,2,252]`. PTB-XL stores 19,605 individual `recordings/<ecg_id:05d>_rhythm.npz` files, each with shape `[12,1000]` and a scalar label. Load one shard or record at a time. Compressed NPZ files are decompressed on read and cannot be efficiently memory-mapped. Both loaders use `allow_pickle=False`.
 
-**Wskazany run PTB-XL jest kompletny:** 19605 sukcesów, 0 failed, 0 not_attempted, 17223 pacjentów. Starszy run `4760b72c29934d1ab406cf7b9ded933a`, rootowy manifest checkpoint A oraz dawne raporty o DNS są historyczne. Nie używać ich jako aktualnej listy przykładów. Nie zmieniano tych wcześniejszych artefaktów.
+**The specified PTB-XL run is complete:** 19,605 successful records from 17,223 patients, with zero failed or unattempted records. The earlier run `4760b72c29934d1ab406cf7b9ded933a`, the checkpoint A manifest and the DNS reports are retained as historical artifacts.
 
-## Etykiety
+## Labels
 
-MIT-BIH: pięć klas AAMI-style uderzeń, bez końcowych celów rytmu.
+MIT-BIH uses five AAMI-style heartbeat classes.
 
-| Indeks | Klasa | Uderzenia | Udział |
+| Index | Class | Beats | Share |
 |---|---|---:|---:|
 | 0 | N | 90594 | 82.771% |
 | 1 | S | 2781 | 2.541% |
@@ -27,20 +27,20 @@ MIT-BIH: pięć klas AAMI-style uderzeń, bez końcowych celów rytmu.
 | 3 | F | 802 | 0.733% |
 | 4 | Q | 8040 | 7.346% |
 
-Mapowanie symboli: N ← N,L,R,e,j; S ← A,a,J,S; V ← V,E; F ← F; Q ← /,f,Q. To zachowane grupowanie `mitdb-aami-style-v1`, nie diagnozy pacjenta. N obejmuje część zaburzeń przewodzenia, Q również paced/fusion/unknown. Oryginalne symbole, pozycje i indeksy adnotacji pozostają dostępne. Segmenty bazują na eksperckich pozycjach, bez szukania nowych R-peaków: 90 próbek przed i 162 od adnotacji, przedział `[p-90,p+162)`, 252 próbki. Niepełne okna pominięto w pierwotnym przygotowaniu.
+The `mitdb-aami-style-v1` mapping is N ← N,L,R,e,j; S ← A,a,J,S; V ← V,E; F ← F; Q ← /,f,Q. N includes some conduction abnormalities. Q includes paced, fusion and unknown beats. Original symbols, positions and annotation indices remain available. Each window uses the expert position: 90 samples before it and 162 from it, or `[p-90,p+162)`. The original export omitted incomplete windows and did not detect new R-peaks.
 
-PTB-XL: dokładnie jeden kod spośród **wszystkich 12** kodów rytmu i musi należeć do czterech celów. Zachowano wszystkie pozostałe SCP i likelihood. Brak kodu nie oznacza SR, zero likelihood może oznaczać nieznaną pewność. Nie wybierano najwyższego score, nie nadawano priorytetu nakładającym się rytmom.
+PTB-XL requires exactly one of all 12 rhythm codes, and it must be one of the four targets. Other SCP codes and likelihoods are retained. Missing codes do not imply SR, and zero likelihood can indicate unknown confidence. The cohort does not resolve overlapping rhythms by priority or likelihood.
 
-| Indeks | Rytm | Zapisy | Pacjenci per klasa | Udział zapisów |
+| Index | Rhythm | Recordings | Patients per class | Recording share |
 |---|---|---:|---:|---:|
 | 0 | SR | 16687 | 14986 | 85.116% |
 | 1 | AFIB | 1484 | 1220 | 7.569% |
 | 2 | STACH | 805 | 763 | 4.106% |
 | 3 | SBRAD | 629 | 608 | 3.208% |
 
-SR = rytm zatokowy, nie NORM ani „zdrowy pacjent”; AFIB = migotanie przedsionków; STACH/SBRAD = odpowiednio tachykardia/bradykardia **zatokowa**, nie wszystkie szybkie/wolne rytmy. Etykiety dotyczą całego 10-sekundowego rekordu. Jedna zapisana etykieta nie dowodzi jednolitego rytmu każdej próbki. Ten sam pacjent może mieć różne rytmy w różnych ECG; sumy osób per klasa przewyższają 17223 unikalnych pacjentów. PAC/PVC i AAMI nie są zamiennikami tych rytmów.
+SR denotes sinus rhythm, AFIB atrial fibrillation, STACH sinus tachycardia, and SBRAD sinus bradycardia. SR alone does not establish a normal diagnostic ECG or a healthy patient. A rhythm label applies to the whole 10-second recording and does not establish that every sample belongs to that rhythm. Patients can have different rhythms in separate recordings, so class-specific patient counts can exceed the 17,223 unique patients when summed. PAC/PVC and AAMI beat classes describe different targets.
 
-## Minimalny odczyt i gotowość tensorów
+## Minimal loading and tensor conversion
 
 ```python
 from pathlib import Path
@@ -67,7 +67,7 @@ patient_id, fold = int(rhythm["patient_id"]), int(rhythm["strat_fold"])
 scp = json.loads(str(rhythm["original_scp_codes"]))
 ```
 
-W środowisku Anny z już zainstalowanym PyTorch:
+In an environment with PyTorch installed:
 
 ```python
 import torch
@@ -76,33 +76,33 @@ X_rhythm_tensor, y_rhythm_tensor = torch.from_numpy(X_rhythm), torch.from_numpy(
 ```
 
 
-Przykłady NumPy wykonano i sprawdzono: pierwszy shard MIT-BIH `[2271,2,252]` / y `[2271]`; PTB-XL z osią batch `[1,12,1000]` / y `[1]`. PyTorch nie jest zainstalowany w środowisku preprocessingu, więc samej konwersji tensorów tutaj nie wykonano i niczego nie instalowano. To standardowy krok w środowisku Anny, bez architektury, treningu lub splitu. `from_numpy` współdzieli pamięć — nie modyfikować wczytanych tablic przez tensor. Funkcja `load_pilot_record` jest istniejącym walidatorem pojedynczego NPZ używanym również dla pełnego eksportu, mimo historycznej nazwy.
+The checked NumPy examples returned MIT-BIH shapes `[2271,2,252]` and `[2271]`, and PTB-XL shapes `[1,12,1000]` and `[1]`. PyTorch conversion was not run in the preprocessing environment. `from_numpy` shares memory with its input, so avoid mutating the loaded arrays through the tensors. The existing `load_pilot_record` validator also reads the full PTB-XL export.
 
-## Metadane i separacja pacjentów
+## Metadata and patient separation
 
-MIT-BIH zachowuje wyrównane `record_ids`, `patient_groups`, `annotation_positions`, `annotation_indices`, `original_symbols`, `annotation_aux_notes`. Nazwy kanałów, fs, klasy i JSON `preprocessing_config` są metadanymi sharda, nie dodatkowymi przykładami. Jest 48 nagrań i 47 **technicznych grup osób**; rekordy **201 i 202 należą do tej samej grupy** i muszą pozostać razem. Nie są to rzeczywiste dane identyfikacyjne. Pozostałe singletony wynikają z udokumentowanej struktury bazy, nie z niezależnego rozpoznawania osób.
+MIT-BIH preserves aligned `record_ids`, `patient_groups`, `annotation_positions`, `annotation_indices`, `original_symbols` and `annotation_aux_notes`. Channel names, sampling rate, classes and `preprocessing_config` are shard metadata. The 48 recordings form 47 dataset-level patient groups. Records 201 and 202 belong to the same group and must stay together. The remaining singleton groups follow the documented structure of the database.
 
-PTB-XL zachowuje `ecg_id`, `patient_id`, `strat_fold`, `rhythm_code`, `original_scp_codes`, pełny JSON `original_metadata`, nazwy odprowadzeń, 100 Hz, źródłowe SHA256 oraz `preprocessing_configuration` z dopasowanymi statystykami. Nie wykryto pacjenta w wielu oficjalnych foldach — zarówno w całych metadanych, jak i wyeksportowanej kohorcie. Oficjalne zalecenie: foldy **1–8 trening, 9 walidacja, 10 test**; tutaj zachowano wyłącznie metadane, nie utworzono splitów. Rozkłady per fold są w CSV wskazanego ukończonego runu i w artefaktach fazy 15.
+PTB-XL preserves `ecg_id`, `patient_id`, `strat_fold`, `rhythm_code`, `original_scp_codes`, `original_metadata`, lead names, the 100 Hz sampling rate, source SHA-256 hashes, and `preprocessing_configuration` with fitted statistics. No patients crossed official folds in the metadata or export. The recommended split is folds 1–8 for training, 9 for validation and 10 for testing. The handoff preserves fold metadata and does not create new splits. Fold counts are in the completed run and phase 15 artifacts.
 
-Anna odpowiada za patient-separated validation: wszystkie zapisy/uderzenia danej osoby pozostają w tej samej części. Nie wykonywać losowego splitu uderzeń MIT-BIH ani okien tego samego pacjenta. ID pacjentów obu baz mają osobne przestrzenie nazw; ich równość nie oznacza wspólnego człowieka. Nie ustalano tożsamości między bazami.
+Keep all recordings and beats from each patient in the same split. Randomly splitting beats or windows can introduce patient leakage. Patient identifiers have separate namespaces in the two datasets, and identities were not matched across datasets.
 
-## Preprocessing, kanały i ograniczenia
+## Preprocessing, leads and limitations
 
-Oba eksporty: high-pass Butterworth 0,5 Hz, low-pass 45 Hz, order 4, SOS, zero-phase offline; konfiguracje są zapisane w danych. PTB-XL nie używa notch 50/60 Hz przy 100 Hz (Nyquist 50 Hz). Nic nie zmieniano w fazie 15.
+Both exports use fourth-order 0.5 Hz high-pass and 45 Hz low-pass Butterworth SOS filters, applied offline with zero phase. Settings are stored in the exports. PTB-XL uses no 50/60 Hz notch at 100 Hz, where Nyquist is 50 Hz. Phase 15 preserved those settings.
 
-Z-score liczony niezależnie na każdym kanale po filtracji: MIT-BIH na całym nagraniu przed segmentacją, PTB-XL na każdym pełnym 10-sekundowym rekordzie. Nie dopasowano wspólnych parametrów z połączonych pacjentów. Jednak normalizacja całego nagrania korzysta również z próbek późniejszych niż bieżące uderzenie — to procedura offline, nie przyczynowa inferencja. Kolejne nowe dane wymagają zgodnego kontekstu okna i kolejności operacji. Z-score usuwa skalę amplitudy, zależy od artefaktów; filtracja zmienia pasmo/morfologię i może powodować efekty brzegowe. Poprawne wymiary i brak NaN nie gwarantują jakości klinicznej. Ewentualna globalna normalizacja wymaga odrębnych parametrów dopasowanych wyłącznie na treningu i osobnej zatwierdzonej wersji danych.
+Z-score statistics are independent per channel and computed after filtering. MIT-BIH uses the full recording before segmentation, and PTB-XL uses the full 10-second recording. Full-record normalization can use samples after the current beat, so it is offline and non-causal. New data require the same window context and operation order. Normalization removes the amplitude scale and is sensitive to artifacts. Filtering changes bandwidth and morphology and can introduce boundary effects. Valid shapes and finite values cannot establish clinical quality. Any global normalization would require a separately approved data version and parameters fitted only on training data.
 
-PTB-XL ma stałe 12 odprowadzeń w kolejności I, II, III, AVR, AVL, AVF, V1, V2, V3, V4, V5, V6; oryginalne jednostki mV, wyjście bezwymiarowe. MIT-BIH ma dwa kanały o różnej anatomii między nagraniami (np. MLII/V1 lub V5/MLII); nie zakładać, że indeks kanału oznacza zawsze to samo odprowadzenie. Patrz `lead_configuration.csv` i nazwy w shardach. Nie harmonizowano ich ani nie zmieniano kolejności. Bazy różnią się też domeną: ambulatoryjne długie ECG kontra spoczynkowe 12-lead 10 s.
+PTB-XL uses I, II, III, AVR, AVL, AVF, V1, V2, V3, V4, V5 and V6 in that order. Original units are mV and the normalized output is dimensionless. MIT-BIH retains its two original channels, so the same index can identify different leads across recordings, such as MLII/V1 or V5/MLII. See `lead_configuration.csv` and the shard metadata. Long ambulatory MIT-BIH recordings and 10-second resting PTB-XL ECGs also differ in recording context.
 
-## Niezbalansowanie i odpowiedzialność Anny
+## Class imbalance
 
-Dominują N (MIT-BIH) i SR (PTB-XL); najmniejsze klasy to F=802 uderzenia oraz SBRAD=629 ECG/608 pacjentów. Globalne liczby służą opisowi, nie są gotowymi wagami treningu. Wagi, sampling i augmentacje można rozważać dopiero wewnątrz patient-separated treningu; walidacji i testu nie balansować. Powielanie przykładów nie zwiększa różnorodności pacjentów. Accuracy samo może ukrywać słabe rozpoznawanie rzadkich klas; nie obliczano żadnych metryk modelu.
+N and SR dominate. The smallest classes are F with 802 beats and SBRAD with 629 recordings from 608 patients. Global class counts describe the exports. Consider weights, sampling or augmentation only within the patient-separated training set. Preserve the validation and test distributions. Duplicating examples does not increase patient diversity. Accuracy alone can conceal poor performance on rare classes. The handoff did not calculate model metrics.
 
-## Reprodukowalność i kontrola
+## Reproduction and verification
 
-Wszystkie 19605 PTB-XL i 48 shardów MIT-BIH przeszły istniejące loadery, kontrolę dtype/kształtu/skończoności, identyfikatorów, etykiet i SHA256. Zweryfikowano także 39210 źródłowych plików PTB-XL i 676 plików MIT-BIH. Wyniki: `FINAL_ECG_DATA_VALIDATION_REPORT.md`, `results/preprocessing/phase15_final_validation/dataset_validation.json` i `verified_export_checksums.csv`. Wszystkie zapisane hashe kodu odpowiadają obecnym modułom.
+All 19,605 PTB-XL files and 48 MIT-BIH shards passed loader, dtype, shape, finite-value, ID, label and checksum checks. The audit also verified 39,210 PTB-XL and 676 MIT-BIH source files. See the [final data validation report](../../preprocessing/FINAL_ECG_DATA_VALIDATION_REPORT.md), `results/preprocessing/phase15_final_validation/dataset_validation.json` and `verified_export_checksums.csv`. Saved code hashes matched the modules at audit time.
 
-Odtworzenie **wyłącznie walidacji**, bez pobierania ani reprocessingu:
+To repeat verification without downloading or preprocessing:
 
 ```bash
 cd ~/Pulpit/ECG-APP
@@ -111,6 +111,6 @@ PYTHONPATH=. .venv/bin/python results/preprocessing/phase15_final_validation/loa
 .venv/bin/python -m pytest -ra
 ```
 
-Pełny skrypt audytu zapisuje nowe artefakty wyłącznie w swoim katalogu i używa trybu exclusive-create; ponowne uruchomienie wymaga skopiowania go do **nowego** katalogu audytu, aby nie nadpisać obecnych wyników. Nie uruchamiać eksportu ani downloadera w celu „sprawdzenia” gotowego zbioru.
+The full audit writes new artifacts exclusively in its own directory. To repeat it, use a fresh audit directory so existing results stay intact. The verifier can check the complete exports without running the exporter or downloader.
 
-Sesja fazy 15: **465 passed, 222 warnings**. Wszystkie ostrzeżenia to deprecacje pandas wywoływane przez WFDB, opisane w raporcie; nie zostały wyciszone. Środowisko: WFDB 4.3.1, pandas 3.1.0, NumPy 2.5.4, SciPy 1.18.1, pytest 9.2.0. Przed przyszłą zmianą zależności należy ponowić walidację. Nie wdrożono sieci, trenowania, ewaluacji, aplikacji ani podziałów. Finalna inżynieria i przekazanie tych dwóch wersji danych są zakończone.
+The phase 15 suite recorded **465 passed and 222 warnings**. WFDB triggered all warnings through deprecated pandas calls. Environment: WFDB 4.3.1, pandas 3.1.0, NumPy 2.5.4, SciPy 1.18.1 and pytest 9.2.0. Repeat validation after dependency changes. Modeling, training, evaluation, application development and split creation were outside this historical phase.

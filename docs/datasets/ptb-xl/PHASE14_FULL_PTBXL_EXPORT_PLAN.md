@@ -1,15 +1,51 @@
-# Phase 14 — plan pełnego eksportu PTB-XL (bez wykonania)
+# Phase 14 full PTB-XL export plan
 
-Plan wymaga osobnej zgody Magdaleny. Najpierw trzeba zakończyć rzeczywistą część pilota fazy 13: obecnie 0 odczytanych przebiegów z powodu braku DNS. Samo przejście testów na tymczasowych danych nie uprawnia do pełnego eksportu.
+At the time of writing, the phase 13 pilot had read zero waveforms because DNS
+was unavailable. The full export required separate approval after completion of
+the original-data pilot. Passing tests with temporary data did not satisfy that
+condition.
 
-1. Pobrać wyłącznie 16 plików wskazanych w manifeście fazy 13, uruchomić adapter w nowym katalogu, sprawdzić 8 poprawnych eksportów, reprezentację SR/AFIB/STACH/SBRAD i cztery wykresy. Zweryfikować jednostki, kolejność odprowadzeń, efekty brzegowe, wartości skończone, statystyki normalizacji oraz zgodność pacjentów i foldów z CSV. Nie zastępować nieudanego zapisu innym bez udokumentowania.
-2. Zamrozić konfigurację i skróty wersji kodu/metadanych. Każda zmiana filtru wymaga jawnego uzasadnienia i nowej wersji; nie zmieniać zachowania MIT-BIH. Ocenić wizualnie 0,5–45 Hz przy 100 Hz; notch 50/60 pozostaje wyłączony. Kontrola wizualna nie jest diagnozą ani oceną modelu.
-3. Dopiero w zatwierdzonej fazie 14 ustalić zakres pobierania waveforms. Kohorta fazy 12: dokładnie jeden rytm spośród wszystkich 12 i jeden z czterech docelowych kodów; 19605 rekordów / 17223 pacjentów przed kontrolą przebiegów. Te liczby nie są wynikiem eksportu. Każdy brak/uszkodzenie lub wykluczenie musi mieć osobny powód i uzgodnienie sum.
-4. Użyć oddzielnego katalogu wersjonowanego, strumieniować po jednym zapisie lub niewielkich shardach. X float32 [n,12,1000], y int64 [n], identyfikatory i oryginalne SCP wyrównane, pełna konfiguracja, jakość i hashe źródeł. Zapisać manifest sukcesów i błędów oraz bezpieczny odczyt bez pickle. Nie nadpisywać wcześniejszego pilota ani MIT-BIH.
-5. Utrzymać 100 Hz / records100 / pełne 10 sekund, bez segmentacji uderzeń i bez łączenia AAMI z rytmami. Normalizacja Z-score osobno na każde odprowadzenie i rekord, po filtracji. Przyszły nowy zapis wymaga tej samej procedury offline. Nie estymować globalnych parametrów z połączonych pacjentów.
-6. Zachować patient_id, ecg_id, strat_fold i wszystkie pierwotne kody oraz likelihood; nie uznawać braku etykiety ani zera likelihood za potwierdzoną negację. Ponownie sprawdzić spójność pacjent–fold, lecz nie tworzyć własnych podziałów. Decyzje o treningu, użyciu foldów i balansowaniu treningu należą do Anny.
-7. Weryfikować dtype/kształt/liczby, odprowadzenia, jednostki, skończoność, deterministyczność wartości, zapis/odczyt i niezmienność źródeł. Przygotować raport rozkładów po faktycznym eksporcie i interfejs danych dla Anny; nie trenować ani oceniać CNN.
+1. Download only the 16 files in the phase 13 manifest. Run the adapter in a
+   fresh directory and check eight valid exports, four plots, and coverage of
+   SR, AFIB, STACH and SBRAD. Verify units, lead order, boundary effects, finite
+   values, normalization statistics, and agreement with patient IDs and folds
+   from the CSVs. Document any replacement of an unsuccessful recording.
+2. Freeze the configuration and record hashes for the code and metadata.
+   Version and justify filter changes. Preserve MIT-BIH behavior. Examine
+   0.5–45 Hz filtering at 100 Hz with the 50/60 Hz notch disabled.
+3. Establish waveform download scope after phase 14 approval. Before waveform
+   checks, the phase 12 cohort included 19,605 recordings from 17,223 patients
+   with exactly one of the 12 rhythm codes, drawn from the four target classes.
+   Record the reason for each missing, corrupt or excluded record and reconcile
+   the final counts.
+4. Use a separate versioned directory and stream one recording or a small
+   shard at a time. Store float32 `X` of shape `[n,12,1000]`, int64 `y` of
+   shape `[n]`, aligned IDs and original SCP statements, full configuration,
+   quality metadata and source hashes. Record successes and failures in a
+   manifest. Support readback without pickle and protect the earlier exports.
+5. Keep complete 10-second recordings from `records100` at 100 Hz. Apply
+   Z-score independently per recording and lead after filtering. Future
+   recordings require the same offline procedure. Keep AAMI beat segmentation
+   separate and avoid fitting normalization across patients.
+6. Retain `patient_id`, `ecg_id`, `strat_fold`, original codes and likelihoods.
+   A missing label or zero likelihood does not confirm absence. Verify
+   patient/fold consistency without creating additional splits. Training,
+   fold usage and training balance are modeling decisions.
+7. Verify dtypes, dimensions, counts, leads, units, finite values, deterministic
+   output, readback and source preservation. After export, report the actual
+   distributions and document the data interface for Anna. CNN training or
+   evaluation is outside the scope.
 
-Ograniczenia do przekazania: rytmy dotyczą całych 10 sekund i mogą mieć niepewną etykietę; wyłączna kohorta ogranicza reprezentatywność; krótki pilot nie ocenia rzadkich awarii; normalizacja usuwa skalę amplitudy; 100 Hz ogranicza pasmo, filtrowanie offline wymaga całego okna. PTB-XL 12-odprowadzeniowy spoczynkowy i MIT-BIH ambulatoryjny różnią się domeną i zadaniem. Dwa oddzielne produkty danych pozostają oddzielne.
+## Limitations
 
-Źródła: istniejące niezmienione raporty fazy 12, `PTBXL_PREPROCESSING_PILOT_REPORT.md`, `PTBXL_PREPROCESSING_CONFIG.json`, `PTBXL_PILOT_MANIFEST.json`, [PTB-XL 1.0.3](https://physionet.org/content/ptb-xl/1.0.3/).
+Rhythm labels describe a complete 10-second window and can be uncertain. The
+exclusive cohort limits representativeness, and a short pilot can miss rare
+failures. Normalization removes the original amplitude scale. The 100 Hz
+signals have limited bandwidth, and offline filtering requires the entire
+window. Resting 12-lead PTB-XL and ambulatory MIT-BIH differ in recording
+conditions and task. Visual checks do not establish clinical or model
+performance.
+
+See the phase 12 reports, the [phase 13 pilot report](PTBXL_PREPROCESSING_PILOT_REPORT.md),
+the [pilot configuration and manifest](../../../results/dataset_audits/ptb-xl/)
+and [PTB-XL 1.0.3](https://physionet.org/content/ptb-xl/1.0.3/).

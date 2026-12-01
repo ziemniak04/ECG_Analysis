@@ -1,26 +1,26 @@
-# ECG — wczytywanie i wizualizacja (fazy 1–3)
+# ECG loading and visualization (phases 1–3)
 
-Zakres Magdaleny: inżynieria danych i preprocessing ECG. Obecna implementacja obejmuje wyłącznie lokalny odczyt MIT-BIH i wykresy surowych sygnałów. Nie zawiera filtrowania, segmentacji, etykiet klas, eksportu tensorów ani części Anny.
+The scope of Magdalena: data engineering and preprocessing ECG. The current implementation includes only local reading of MIT-BIH and graphs of raw signals. It does not contain filtering, segmentation, class labels, Tensor exports or Anna parts.
 
-## Lokalizacja i inspekcja
+## File locations and inspection
 
-Projekt znaleziono w `~/Pulpit/ECG-APP`; oczekiwany `~/ECG-APP` nie istnieje. Istniejący `main.py` pozostawiono bez zmian.
+The project was found in `~/Pulpit/ECG-APP`; the expected `~/ECG-APP` does not exist. The existing `main.py` has been left unchanged.
 
-Dane względem katalogu projektu:
+Data relative to the project directory:
 
 ```
 data/mitdb/physionet.org/files/mitdb/1.0.0/
 ```
 
-Inspekcja lokalna: 48 nagłówków `.hea`, 48 plików sygnału `.dat`, 49 plików adnotacji `.atr`. Wszystkie 48 rekordów mają komplet plików; dodatkowy `102-0.atr` nie jest osobnym rekordem. Żaden z tych plików nie jest pusty. Nie pobieramy bazy ponownie.
+Local inspection: 48 `.hea` headers, 48 `.dat` signal files, 49 `.atr` annotations files. All 48 records have a set of files; an additional `102-0.atr` is not a separate record. None of these files are empty. We do not download the database again.
 
-Nagłówek opisuje częstotliwość próbkowania, kanały i sposób zapisu. `.dat` zawiera próbki, a `.atr` — eksperckie adnotacje. Nie każda adnotacja oznacza uderzenie serca, np. `+` jest znacznikiem zmiany rytmu.
+The header describes the sampling frequency, channels and way of recording. `.dat` contains samples, and `.atr` — expert annotations. Not every notation means heart beat, e.g. `+` is a sign of rhythm change.
 
-## Środowisko
+## Environment
 
-Systemowy Python: 3.12.3, brak aktywnego venv. Brakuje numpy, wfdb, scipy, pandas i matplotlib; systemowy pytest jest dostępny. `python -m venv .venv` utworzył niepełne środowisko, ponieważ system nie ma ensurepip. Próba instalacji przez `pip --python .venv/bin/python install wfdb matplotlib pytest` nie powiodła się z powodu błędu DNS. Nie zmieniano pakietów systemowych.
+System Python: 3.12.3, no active virtual environment. The numpy, wfdb, SciPy, pandas and matplotlib are missing; the system pytest is available. `python -m venv .venv` created a incomplete environment because the system has no ensurepip. An installation attempt by `pip --python .venv/bin/python install wfdb matplotlib pytest` failed due to a DNS error. System packages have not been changed.
 
-Po udostępnieniu pakietu systemowego `python3.12-venv` oraz dostępu do pakietów można utworzyć nowe środowisko pod nową nazwą (bez nadpisywania niepełnego `.venv`):
+After the system package `python3.12-venv` and access to the packages, you can create a new environment under a new name (without overwriting the incomplete `.venv`):
 
 ```bash
 cd ~/Pulpit/ECG-APP
@@ -31,149 +31,149 @@ python -m pytest -q
 python -m examples.inspect_ecg
 ```
 
-W VS Code należy wybrać interpreter nowego środowiska. Dodaj jego katalog do lokalnych wykluczeń Git, jeśli używasz nazwy innej niż `.venv`.
+In VS Code, select an interpreter for a new environment. Add its directory to local Git exclusions if you use a name other than `.venv`.
 
-## Interfejs danych dla Anny
+## Data interface for Anna
 
 ```python
 from src.data_loader import load_recording, list_recordings
 record = load_recording("100")
-print(record.signals.shape)  # [samples, channels], jeszcze nie wejście CNN
+print(record.signals.shape)  # [simples, channels], not CNN input yet
 print(record.sampling_frequency)
 print(record.channel_names)
 print(record.annotation_positions, record.annotation_symbols)
 ```
 
-Domyślna ścieżka jest wyznaczana względem modułu za pomocą pathlib, niezależnie od bieżącego katalogu. Można przekazać `root=...` wskazujący inny lokalny katalog. Rekurencyjne wyszukiwanie odrzuca niejednoznaczną lokalizację. Odczyt używa `wfdb.rdrecord()` i `wfdb.rdann(..., "atr")`, bez `pn_dir` i bez sieci. Niekompletne rekordy są raportowane przez `inspect_recordings()` i pomijane przez `list_recordings()`; bezpośredni odczyt zgłasza błąd.
+The default path is set for the module using pathlib, regardless of the current directory. You can pass `root=...` indicating another local directory. The recursive search rejects the ambiguous location. Reading uses `wfdb.rdrecord()` and `wfdb.rdann(..., "atr")`, without `pn_dir` and without network. Incomplete records are reported by `inspect_recordings()` and omitted by `list_recordings()`; direct reading reports error.
 
-Sygnał jest float64 w jednostkach fizycznych nagłówka; dla rekordu 100 są to mV. Sprawdzane są wymiary, wartości skończone, metadane kanałów i zakres oraz kolejność adnotacji. Zachowujemy ID rekordu, pozycje, symbole i notatki pomocnicze. ID rekordu nie jest deklarowane jako ID pacjenta. Ustalenie grup pacjentów i walidacja należą do dalszej integracji; nie wykonujemy podziałów danych.
+The signal is float64 in the physical units of the header; for the record 100 these are mV. Dimensions, finite values, metadata channels and ranges are checked, and the order of the annotations is recorded. We retain record ID, positions, symbols and notes. The record ID is not declared as patient ID. The determination of patient groups and validation are part of further integration; we do not perform data divisions.
 
-## Wykresy
+## Plots
 
-`python -m examples.inspect_ecg` drukuje metadane rekordu 100 i zapisuje:
+`python -m examples.inspect_ecg` prints the metadata for record 100 and writes:
 
-- `results/preprocessing/record_100_first_10s.png`: osobny panel dla każdego kanału, pierwsze 10 sekund; czerwone znaczniki oznaczają adnotacje uderzeń, szare pozostałe adnotacje. Symbole są zachowane bez mapowania do klas.
-- `results/preprocessing/records_100_101_200_comparison.png`: pierwsze kanały trzech rekordów na wspólnej osi czasu. Nazwy odprowadzeń i jednostki są na osiach; kanały nie muszą być równoważnymi odprowadzeniami.
+- `results/preprocessing/record_100_first_10s.png`: a separate panel for each channel, first 10 seconds; red tags indicate impact annotations, grey remaining annotations. Symbols are preserved without mapping to classes.
+- `results/preprocessing/records_100_101_200_comparison.png`: the first channels of three records on a common timeline. The names of departures and units are on the axes; channels need not be equivalent leads.
 
-Oś czasu wynika z indeksu próbki podzielonego przez częstotliwość próbkowania. Dwa kanały pokazują różne spojrzenia na tę samą aktywność elektryczną serca. Różnice między rekordami mogą wynikać z rytmu, odprowadzeń i zakłóceń; sam wykres nie stanowi diagnozy.
+The timeline is based on the sample index divided by the sampling frequency. Two channels show different views of the same electrical activity of the heart. The differences between the records may result from rhythm, drifting and interference; the graph itself is not a diagnosis.
 
-Argumenty `--data-dir` i `--output-dir` pozwalają zmienić lokalizacje. Zapis odmawia nadpisania istniejącego obrazu; przy ponownym uruchomieniu wybierz nowy katalog wynikowy. Backend Agg pozwala zapisywać obrazy bez interfejsu graficznego.
+`--data-dir` and `--output-dir` arguments allow you to change locations. Saves refuse to overwrite an existing image; select a new result directory when restarted. Backend Agg allows you to save images without a graphical interface.
 
-## Testy i ograniczenia
+## Tests and limitations
 
-Testy obejmują lokalne 48 rekordów, eksperckie adnotacje rekordu 100, wymiary, niekompletne/uszkodzone pliki, błędne identyfikatory i katalogi, wykresy, zakres czasu oraz ochronę plików przed nadpisaniem. Testy integracyjne wymagają lokalnej bazy.
+Tests include local 48 records, expert record annotations 100, dimensions, incomplete or corrupt files, incorrect identifiers and directories, graphs, time range, and file protection against overwriting. Integration tests require a local database.
 
-Na obecnym etapie zależności blokują uruchomienie testów i generowanie wykresów. Nie potwierdzono odczytu przez WFDB i nie wygenerowano obrazów; kontrola plików i nagłówka jest niezależna od WFDB. Nie podajemy wyników eksperymentalnych.
+At the present stage, the dependencies block the start of tests and the generation of graphs. WFDB has not been confirmed and images have not been generated; file control and header is independent of WFDB. We do not provide experimental results.
 
-Baza, duże dane przetworzone, środowisko i wyniki obrazowe są wykluczone przez `.gitignore`. Fazy 4–12, w tym filtrowanie i format `[samples, channels, sequence_length]`, pozostają poza aktualnie zatwierdzonym zakresem.
+The database, large processed data, environment and image results are excluded by `.gitignore`. Phases 4–12, including filtering and format `[samples, channels, sequence_length]`, remain outside the currently approved scope.
 
 
-## Aktualizacja — faza 4: filtrowanie ECG
+## Update — Phase 4: ECG filtering
 
-Powyższe informacje o niedostępnych bibliotekach i braku filtrowania opisują wcześniejszy stan projektu. Środowisko `.venv` obecnie działa; fazy 1–3 zostały zweryfikowane (65 testów). Aktualny zakres obejmuje także filtrowanie, bez normalizacji i segmentacji. Nowe zależności opisuje `requirements_phase4.txt` (scipy oraz wcześniejsze biblioteki).
+The above information about inaccessible libraries and the lack of filtering describes the earlier state of the project. The `.venv` environment is currently running; phases 1–3 have been verified (65 tests). The current range also includes filtering, without normalization and segmentation. New dependencies describe `requirements_phase4.txt` (scipy and earlier libraries).
 
-### Metody i interfejs
+### Methods and API
 
-Moduł `src/preprocessing.py` udostępnia:
+The `src/preprocessing.py` module provides:
 
-- `highpass_filter(values, sampling_frequency, cutoff_hz=0.5, order=4)`: filtr Butterwortha górnoprzepustowy tłumi powolne zmiany linii bazowej, w tym składową stałą.
-- `lowpass_filter(values, sampling_frequency, cutoff_hz=45.0, order=4)`: filtr Butterwortha dolnoprzepustowy ogranicza szybkie zakłócenia; wygładza też część ostrych szczegółów sygnału.
-- `notch_filter(values, sampling_frequency, frequency_hz=50.0, quality_factor=30.0)`: wąskopasmowy filtr zaporowy dla 50 lub 60 Hz. Większe Q oznacza węższe pasmo tłumienia, w przybliżeniu f/Q dla pojedynczego przejścia.
-- `filter_ecg(...)`: domyślnie high-pass 0,5 Hz, następnie low-pass 45 Hz, oba rzędu 4. `notch_hz=None` domyślnie wyłącza notch. Jeśli zostanie jawnie włączony, działa PRZED pozostałymi filtrami. Każdy filtr Butterwortha można wyłączyć, przekazując `None` jako jego częstotliwość.
-- `filter_recording(record, **kwargs)`: używa powyższej funkcji i zwraca nowy ECGRecording, zachowując częstotliwość próbkowania, ID, kanały, jednostki i oryginalne adnotacje.
-- `powerline_diagnostics(...)`: pomocnicza ocena widma Welcha w pobliżu 50/60 Hz; nie włącza automatycznie notch.
+- `highpass_filter(values, sampling_frequency, cutoff_hz=0.5, order=4)`: Butterworth's high-pass filter suppresses slow baseline changes, including a fixed component.
+- `lowpass_filter(values, sampling_frequency, cutoff_hz=45.0, order=4)`: Butterworth's low-pass filter reduces fast interference; it smoothes out some of the sharp details of the signal.
+- `notch_filter(values, sampling_frequency, frequency_hz=50.0, quality_factor=30.0)`: narrowband rejection filter for 50 or 60 Hz. Bigger Q means narrower damping band, approximately f/Q for a single pass.
+- `filter_ecg(...)`: high-pass 0.5 Hz by default, then low-pass 45 Hz, both in order 4. `notch_hz=None` by default disables the notch. If it is explicitly enabled, it works before the remaining filters. Any Butterworth filter can be disabled by passing `None` as its frequency.
+- `filter_recording(record, **kwargs)`: uses the above function and returns the new ECGrecording, maintaining the sampling frequency, ID, channels, units and original annotations.
+- `powerline_diagnostics(...)`: an auxiliary Welch spectrum assessment near 50/60 Hz; does not automatically activate the notch.
 
 ```python
 from src.data_loader import load_recording
 from src.preprocessing import filter_recording, filter_ecg
 
 raw = load_recording("100")
-filtered = filter_recording(raw)  # notch wyłączony
+filtered = filter_recording(raw)  # notch disabled
 single_channel = filter_ecg(raw.signals[:, 0], raw.sampling_frequency)
-# Tylko po analizie zakłócenia można jawnie użyć:
+# Only after the interference analysis can be used openly:
 # filtered = filter_recording(raw, notch_hz=60, quality_factor=30)
 assert filtered.sampling_frequency == raw.sampling_frequency
 assert filtered.signals.shape == raw.signals.shape
 ```
 
-Wejście: `[samples]` albo `[samples, channels]`. Próbki zawsze leżą na osi 0. Wynik float64 ma identyczny kształt; wejście nie jest modyfikowane, nie ma resamplingu. Działanie na wielu kanałach jest niezależne dla każdego kanału. Dla danych o kolejności osi innej niż loadera należy najpierw zmienić kolejność osi.
+Input: `[samples]` or `[samples, channels]`. Samples always lie on the 0 axis. The float64 score has the same shape; the input is not modified, there is no resampling. Action on many channels is independent for each channel. For data on the order of the axis other than the loader you should first change the order of the axis.
 
-Współczynniki Butterwortha powstają przez `scipy.signal.butter(..., output="sos")`. Notch korzysta z `iirnotch` i konwersji pojedynczego biquadu do SOS. Wszystkie etapy używają `sosfiltfilt`, czyli filtracji w przód i wstecz z dopełnieniem brzegów. To ogranicza przesunięcie fazy, ale jest **nieprzyczynowe**: korzysta z przyszłych próbek i nie nadaje się bezpośrednio do przetwarzania w czasie rzeczywistym. Dwa przejścia podwajają efektywny rząd charakterystyki amplitudowej; na nominalnej częstotliwości odcięcia Butterwortha tłumienie wynosi około 6 dB po obu przejściach, zamiast około 3 dB pojedynczego przejścia.
+Butterworth's coefficients are formed by `scipy.signal.butter(..., output="sos")`. Notch uses `iirnotch` and converts a single biquad to SOS. All stages use `sosfiltfilt`, i.e. filtration forward and backward with the edge padding. This limits the phase shift, but it is **non-causal**: it uses future samples and is not directly suitable for real-time processing. The two transitions double the effective order of amplitude characteristics; at Butterworth's nominal cut-off frequency, damping is approximately 6 dB after both transitions, instead of about 3 dB of a single transition.
 
-Parametry muszą być skończonymi liczbami, fs > 0, częstotliwości w (0, fs/2), high-pass < low-pass, rząd dodatni całkowity, Q > 0. NaN, nieskończoności, puste i nienumeryczne dane są odrzucane. Sygnał za krótki dla dopełnienia `sosfiltfilt` powoduje czytelny ValueError, bez cichego przejścia na filtr przyczynowy. Stały sygnał jest obsługiwany. Samo spełnienie minimalnej długości technicznej nie gwarantuje dobrej jakości bardzo krótkiego zapisu przy odcięciu 0,5 Hz.
+The parameters must be finite numbers, fs > 0, frequency in (0, fs/2), high-pass < low-pass, positive integer order, Q > 0. NaN, infinity, empty and non-numerical data are discarded. The signal for completion of `sosfiltfilt` causes readable ValueError, without a silent transition to a causal filter. The constant signal is supported. The fulfilment of the minimum technical length does not guarantee good quality of very short recording at cut-off of 0.5 Hz.
 
-### Czy notch jest potrzebny?
+### When to use a notch filter
 
-Low-pass 45 Hz tłumi również 50/60 Hz, choć nie usuwa ich całkowicie. Nie należy automatycznie dokładać notch. Przykład porównuje widma pełnych rekordów przed filtracją i po filtracji bez notch. Welch używa 4-sekundowych okien; porównujemy maksimum PSD w ±0,5 Hz z medianą tła oddaloną o 2–5 Hz. Wyniki są osobne dla kanałów. Wymagane są przynajmniej 4 sekundy danych i zapas pasma przy Nyquiście. Stosunek pik/tło jest heurystyką; może reagować również na aktywność fizjologiczną i zmienia się wraz z charakterystyką low-pass. Ważna jest także bezwzględna moc resztkowa, nie tylko sam stosunek.
+The 45 Hz low-pass filter attenuates 50/60 Hz but does not remove it completely. The example compares spectra from complete recordings before and after filtering with the notch disabled. Welch uses 4-second windows. The diagnostic compares the peak PSD within ±0.5 Hz with the median background 2–5 Hz away, separately per channel. At least 4 seconds of data and sufficient margin below Nyquist are required. The peak-to-background ratio is a heuristic influenced by physiological activity and the low-pass response. Absolute residual power also matters.
 
-W badanych pełnych rekordach pik PSD w okolicy 60 Hz po filtracji bez notch zmniejszył się o około 23,65–23,67 dB względem surowego zapisu. Względny pik nadal występuje (szczególnie w V1 rekordu 101); nie oznacza to, że zakłócenie całkowicie zniknęło. W okolicy 50 Hz stosunek pik/tło surowych nagrań wynosi około 1,02–1,29, więc nie ma wyraźnego wąskiego piku według tej heurystyki. Nie włączano notch na podstawie samego względnego piku 60 Hz: do oceny potrzeby dodatkowej filtracji trzeba uwzględnić pozostałą moc i wpływ na morfologię. Wybór pozostaje jawnie konfigurowalny; brak notch w przykładach nie jest dowodem jego zbędności dla wszystkich fragmentów i kanałów.
+For the tested full recordings, the PSD peak near 60 Hz decreased by about 23.65–23.67 dB after filtering with the notch disabled. Relative peaks remain, particularly in V1 of record 101. Near 50 Hz, the unfiltered peak-to-background ratio is about 1.02–1.29, so this heuristic did not identify a clear narrow peak. The notch remains configurable. Residual power and effects on waveform morphology should inform that choice, since a relative peak near 60 Hz alone was insufficient to justify it.
 
-Dane liczbowe i parametry są w `results/preprocessing/phase4/powerline_diagnostics.json`. To diagnostyka przetwarzania sygnału, bez oceny modelu.
+Figures and parameters are in `results/preprocessing/phase4/powerline_diagnostics.json`. This is a diagnostic of signal processing, without evaluating the model.
 
-### Odtworzenie i obrazy
+### Reproduction and figures
 
-Z katalogu projektu:
+From the repository root:
 
 ```bash
 .venv/bin/python -m pytest
 .venv/bin/python -m examples.filter_ecg
 ```
 
-Skrypt korzysta z istniejącego loadera i filtruje pełne rekordy 100, 101, 200. Zapisuje w `results/preprocessing/phase4/` sześć PNG:
+The script uses an existing loader and filters full records of 100, 101, 200. Saves in `results/preprocessing/phase4/` six PNG:
 
 - `record_100_raw_filtered_10s.png` i `record_100_raw_filtered_detail.png`;
 - `record_101_raw_filtered_10s.png` i `record_101_raw_filtered_detail.png`;
 - `record_200_raw_filtered_10s.png` i `record_200_raw_filtered_detail.png`.
 
-Każdy obraz pokazuje oba kanały na wspólnej osi czasu: surowy sygnał jest niebieski, filtrowany pomarańczowy, amplituda w mV. Pierwszy wariant pokazuje sekundy 10–20, szczegół sekundy 10–13. Filtracja następuje przed wycięciem fragmentu; nie filtrujemy osobno tych krótkich okien. Zapis odmawia nadpisania obrazów i JSON. Przy ponownym uruchomieniu użyj nowego katalogu, np. `--output-dir results/preprocessing/phase4_run2`. Obrazy można otworzyć w eksploratorze VS Code.
+Each image shows both channels on a common timeline: the raw signal is blue, filtered orange, amplitude in mV. The first variant shows 10–20 seconds, 10–13 seconds detail. Filtration occurs before cutting the fragment; we do not filter these short windows separately. The record refuses to overwrite the images and JSON. When restarting, use a new directory, such as `--output-dir results/preprocessing/phase4_run2`. The images can be opened in the VS Code explorer.
 
-### Morfologia i ograniczenia
+### Morphology and limitations
 
-Obejrzano szczegółowe porównania wszystkich trzech rekordów. W MLII nadal rozpoznawalne są zespoły QRS oraz mniejsze wychylenia przed i po QRS, odpowiadające falom P i T; najlepiej widać je w przykładzie 101. W 100 i 200 ocena drobnych struktur bywa mniej jednoznaczna. Drugie kanały V1 w 101 i 200 pozostają trudniejsze do oceny z powodu niewielkiej amplitudy i zakłóceń. Filtracja nie gwarantuje widoczności wszystkich załamków w każdym kanale ani każdym uderzeniu.
+Detailed comparisons of all three records have been observed. In MLII, QRS complexes are still recognisable and smaller before and after QRS, corresponding to P and T waves; they are best seen in the example 101. In 100 and 200, the evaluation of small structures can be less unambiguous. Second V1 channels in 101 and 200 remain harder to evaluate due to small amplitude and interference. Filtration does not guarantee the visibility of all the collapses in each channel or each beat.
 
-Zmiana poziomu bazowego powoduje pionowe przesunięcie przebiegu. Low-pass wygładza szczegóły i może zmienić amplitudę szczytów; high-pass może zmienić wolniejsze składowe, w tym ST/T. Zachowanie widocznych P/QRS/T w kilku fragmentach nie dowodzi zachowania diagnostycznych amplitud, odstępów ani morfologii w całej bazie. Nie wykonywano automatycznej delineacji ani walidacji klinicznej. Odcięcie 0,5 Hz jest punktem wyjścia dla projektu, nie gwarancją przydatności do analizy ST. Nadmierne filtrowanie może usunąć informację istotną dla klasyfikacji.
+Baseline correction shifts the waveform vertically. Low-pass filtering smooths details and can change peak amplitudes. High-pass filtering can alter slower components, including ST/T. Visible P/QRS/T features in a few snippets cannot establish diagnostic preservation of amplitudes, intervals or morphology. Automatic delineation and clinical validation were outside the scope. A 0.5 Hz cutoff is an engineering choice and does not establish suitability for ST analysis.
 
-Dopełnienie nie eliminuje artefaktów na początku i końcu nagrania; ich zakres zależy od charakterystyki filtru i sygnału, nie tylko padlen. Parametry należy utrzymywać i dokumentować spójnie. Filtry nie uczą się statystyk z innych pacjentów. Jeśli zapis został podzielony na niezależne części, nie należy filtrować przez granicę takiego podziału; przy przyszłej integracji segmentacja powinna używać odpowiedniego kontekstu z tego samego dozwolonego zapisu.
+The complement does not eliminate artifacts at the beginning and end of the recording; their scope depends on the characteristics of the filter and signal, not only the padlen. Parameters should be maintained and documented coherently. Filters do not learn statistics from other patients. If the recording is divided into independent parts, it should not filter through the boundary of such division; for future integration segmentation should use the appropriate context from the same allowed recording.
 
-### Testy fazy 4
+### Phase 4 tests
 
-Dodano `tests/test_preprocessing.py`: tłumienie syntetycznej linii bazowej 0,1 Hz i zakłóceń 90 Hz, zachowanie 10 Hz, notch 50/60 Hz, brak przesunięcia fazy w paśmie, kształty dla jednego i wielu kanałów, brak mutacji wejścia, sygnały stałe i krótkie, parametry błędne, wartości niefinitywne, kolejność i wyłączanie filtrów, diagnostyka widmowa oraz pełne rekordy 100/101/200 z zachowaniem metadanych. Dane MIT-BIH nie są zapisywane ani modyfikowane. Nie zaimplementowano normalizacji, segmentacji ani zadań Anny.
+Added `tests/test_preprocessing.py`: suppression of synthetic base line 0.1 Hz and 90 Hz interference, behaviour of 10 Hz, notch 50/60 Hz, no phase shift in the band, shapes for one and many channels, no input mutations, constant and short signals, incorrect parameters, infinite values, order and deactivation of filters, spectral diagnostics and full 100/101/200 records with metadata. MIT-BIH data are not saved or modified. No standardisation, segmentation or Anna tasks were implemented.
 
-Wynik końcowy `.venv/bin/python -m pytest`: **127 passed, 62 warnings in 23.11s** (65 wcześniejszych testów i 62 nowe). Ostrzeżenia dotyczą użycia przestarzałego argumentu pandas wewnątrz WFDB; nie wystąpiły błędy. Skrypt generowania sześciu PNG i raportu JSON zakończył się kodem 0. Kontrola składni nowych modułów przez compileall również przeszła.
+Final result `.venv/bin/python -m pytest`: **127 passed, 62 Warnings in 23.11s** (65 previous tests and 62 new ones). Warnings concern the use of outdated pandas argument inside WFDB; no errors occurred. The six PNG generation script and JSON report ended with code 0.
 
 
-## Aktualizacja — faza 5: normalizacja ECG
+## Update — Phase 5: ECG standardisation
 
-Aktualny zakres obejmuje wczytywanie, wykresy, filtrowanie i normalizację. Wcześniejsze fragmenty o braku normalizacji opisują stan z fazy 4. Nie implementujemy jeszcze segmentacji, CNN, treningu, walidacji ani Streamlit. Używamy istniejących filtrów bez zmiany ich parametrów domyślnych.
+The current range includes loading, graphs, filtering and normalization. Earlier passages about the lack of normalization describe the state of phase 4. We do not yet implement segmentation, CNN, training, validation or Streamlit. We use existing filters without changing their default parameters.
 
-### Co oznacza normalizacja?
+### What normalization does
 
-Normalizacja zmienia poziom i skalę amplitudy, aby kanały miały porównywalną skalę liczbową. Nie zmienia liczby próbek, ich kolejności ani czasu. Wynik jest bezwymiarowy: nie należy opisywać go jako mV ani używać bezpośrednio do pomiarów amplitud diagnostycznych. Oryginalne ECG i jednostki są zachowane w obiekcie źródłowym; funkcje zwracają nową tablicę float64 i nie modyfikują wejścia.
+Normalization changes the level and scale of the amplitude so that the channels have a comparable numerical scale. It does not change the number of samples, their order or time. The result is dimensionless: it should not be described as mV or used directly for diagnostic amplitude measurements. The original ECGs and units are preserved in the source object; the functions return the new float64 array and do not modify the input.
 
-Dostępne metody w `src/preprocessing.py`:
+Available methods in `src/preprocessing.py`:
 
-- `zscore_normalize(values, ...)`: `(x - mean) / std`, gdzie std to odchylenie populacyjne (`ddof=0`). Dla zwykłego kanału dopasowane dane mają średnią około 0 i odchylenie około 1. Nie wymusza rozkładu normalnego ani ograniczonego przedziału.
-- `minmax_normalize(values, feature_range=(0, 1), ...)`: `low + (x - min) / (max - min) * (high - low)`. Zakres docelowy jest konfigurowalny.
-- `normalize_ecg(values, method="zscore", ...)`: wspólny interfejs obu metod.
-- `ECGNormalizer`: jawne `fit`, `transform`, `to_dict`, `from_dict`, `save`, `load` dla statystyk wielokrotnego użytku.
+- `zscore_normalize(values, ...)`: `(x - mean) / std`, where std is population deviation (`ddof=0`). For the normal channel, the matched data have an average of about 0 and a deviation of about 1. It does not force normal distribution or a limited range.
+- `minmax_normalize(values, feature_range=(0, 1), ...)`: `low + (x - min) / (max - min) * (high - low)`. The target range is configurable.
+- `normalize_ecg(values, method="zscore", ...)`: common interface of both methods.
+- `ECGNormalizer`: public `fit`, `transform`, `to_dict`, `from_dict`, `save`, `load` for reusable statistics.
 
-Obsługiwane kształty to `[samples]` i `[samples, channels]`. Każdy kanał jest normalizowany niezależnie wzdłuż osi 0. Nie wolno bezpośrednio przekazywać przyszłego tensora CNN `[beats, channels, length]`; jego obsługa nie jest częścią fazy 5.
+The supported shapes are `[samples]` and `[samples, channels]`. Each channel is standardized independently along the 0 axis. It is not possible to directly transfer the future CNN tensor `[beats, channels, length]`; its operation is not part of phase 5.
 
-### Wybór domyślny do późniejszej integracji
+### Default selection for subsequent integration
 
-Przyjęty punkt wyjścia to **Z-score per nagranie i per kanał, po filtracji i przed przyszłą segmentacją**. Całe nagranie otrzymuje jedną transformację na kanał; nie normalizujemy obecnie każdego uderzenia osobno. Z-score centruje sygnał wokół zera i skaluje go odchyleniem, zamiast wiązać zakres z samymi dwoma ekstremami. To uzasadnienie projektowe, nie wynik porównania modeli. Obie metody są wrażliwe na artefakty i obserwacje odstające; nie wykazano przewagi Z-score w klasyfikacji tego projektu. Zobacz [dokumentację skalowania i wpływu outlierów](https://scikit-learn.org/stable/auto_examples/preprocessing/plot_all_scaling.html). Nie dodano zależności scikit-learn.
+The adopted starting point is **Z-score per recording and per channel, after filtering and before future segmentation**. The entire recording receives one transformation per channel; we do not currently normalize each beat separately. Z-score centers the signal around zero and scales it with a deviation, instead of tying the range to the two extremes themselves. It's a design justification, not a model comparison result. Both methods are sensitive to artifacts and protractive observations; the advantage of Z-score in the classification of this project has not been demonstrated. See [documentation of scale and impact of outliers](https://scikit-learn.org/stable/auto_examples/preprocessing/plot_all_scaling.html). No scicit-learning dependencies added.
 
-Normalizacja niezależnych kanałów usuwa informację o ich bezwzględnej skali oraz stosunkach amplitud między kanałami; per-recording usuwa też część różnic amplitud pomiędzy nagraniami. Należy przekazać tę decyzję Annie. Parametry i tryb należy utrzymać identyczne w przygotowaniu wejścia i inferencji. Wybrany default jest przygotowany w API, ale segmentacja i eksport wejścia CNN nie zostały zaimplementowane.
+Normalization of independent channels removes information about their absolute scale and amplitude relations between channels; per-recording also removes some of the amplitude differences between recordings. This decision should be transmitted to Annie. Parameters and mode should be maintained identical in the preparation of input and interference. The selected default is prepared in the API, but segmentation and export of CNN inputs have not been implemented.
 
-### Zakres statystyk i ochrona przed leakage
+### Scope of statistics and protection against leakage
 
-`normalize_ecg` i funkcje pomocnicze domyślnie wyliczają statystyki wyłącznie z przekazanej tablicy **jednego nagrania** (`scope="recording"`). Przykłady i wykresy dopasowują 100, 101 i 200 osobno, bez łączenia ich statystyk. Nie tworzymy globalnego skalera z całej bazy i nie wyznaczamy podziału pacjentów.
+`normalize_ecg` and ancillary functions calculate the statistics by default only from the transmitted table **one recording** (`scope="recording"`). Examples and graphs match 100, 101 and 200 separately, without combining their statistics. We do not create a global scaler from the entire database and do not determine the distribution of patients.
 
-`scope="segment"` jest dostępne, jeśli wywołujący świadomie przekazuje pojedynczy fragment; nie tworzy ani nie wykrywa segmentów. `scope` jest deklaracją zakresu i metadanymi, a nie funkcją sprawdzającą tożsamość pacjentów. Przy funkcjach pomocniczych warto jawnie podać `source_ids` zamiast domyślnego `("unspecified",)`.
+`scope="segment"` is available if the caller consciously transmits a single fragment; it does not create or detect segments. `scope` is a range and metadata declaration, not a function that checks the patient's identity. For auxiliary functions, it is worth giving `source_ids` openly instead of the default `("unspecified",)`.
 
-Per-recording korzysta z całego dostępnego nagrania, również późniejszych próbek. Jest to procedura offline, wymagająca takiego samego dostępu w inferencji. W niezależnych nagraniach nie przenosi statystyk między pacjentami; nie jest jednak odpowiednikiem skalera dopasowanego tylko na treningu. Nie wolno wyliczać statystyk przez granicę czasowego podziału danych. Gdy inferencja ma działać na pojedynczym nowym oknie, należy świadomie wybrać inny, spójny tryb — np. zamrożone statystyki treningowe — zamiast udawać dostęp do całego przyszłego zapisu.
+Per-recording uses all available recordings, including later samples. This is an offline procedure, requiring the same access in the inference. In independent recordings, it does not transfer statistics between patients; however, it is not the equivalent of a scaler tailored only for training. You must not calculate statistics across the time limit of the breakdown of data. When the inference is to operate on a single new window, you must consciously select a different, consistent mode — e.g. frozen training statistics — instead of pretending to have access to the entire future record.
 
-Opcjonalny wariant treningowy wymaga `ECGNormalizer.fit(..., scope="training", source_ids=...)`. Wywołujący potwierdza tym, że przekazane próbki należą wyłącznie do zbioru treningowego, już ustalonego przez Annę. ID rekordu nie jest automatycznie ID pacjenta. Moduł nie weryfikuje splitu i nie potrafi zapobiec podaniu błędnych źródeł. Podczas walidacji, testowania i inferencji wykonuje się **tylko transform** z zamrożonymi parametrami; nie należy ponownie wywoływać `fit` ani skrótu `normalize_ecg` w tym wariancie. Jest to zgodne z [zasadą uczenia transformacji wyłącznie na treningu](https://github.com/scikit-learn/scikit-learn/blob/main/doc/common_pitfalls.rst).
+With frozen parameters, validation, testing and inference call **only transform**. Do not refit with `fit` or the `normalize_ecg` convenience wrapper in this mode. For this optional mode, call `ECGNormalizer.fit(..., scope="training", source_ids=...)` on samples from the established patient-separated training split only. Record IDs do not automatically identify patients, and the normalizer cannot verify whether the supplied sources belong to training. See the [training-only transformation guidance](https://github.com/scikit-learn/scikit-learn/blob/main/doc/common_pitfalls.rst).
 
 ```python
 from src.data_loader import load_recording
@@ -184,42 +184,42 @@ x = normalize_ecg(record.signals, source_ids=[record.record_id],
                   channel_names=record.channel_names)  # default: per-record Z-score
 assert x.shape == record.signals.shape
 
-# Zachowanie parametrów pojedynczego nagrania:
+# Preserving parameters of a single recording:
 scaler = ECGNormalizer("zscore").fit(
     record.signals, scope="recording", source_ids=[record.record_id],
     channel_names=record.channel_names,
 )
-scaler.save("results/preprocessing/record_100_scaler.json")  # nie nadpisuje pliku
+scaler.save("results/preprocessing/record_100_scaler.json")  # does not overwrite file
 restored = ECGNormalizer.load("results/preprocessing/record_100_scaler.json")
 x_again = restored.transform(record.signals, channel_names=record.channel_names)
 ```
 
-Szablon dla Anny, do użycia dopiero po ustaleniu zbioru treningowego (zmienne nie są tworzone w fazie 5):
+Template for Anna, to be used only after the training set has been established (variables are not created in phase 5):
 
 ```python
-# training_samples: [samples, channels] wyłącznie z treningu,
-# ta sama kolejność i znaczenie kanałów w każdym źródle.
+# training_samples: [samples, channels] exclusively from training,
+# the same order and meaning of channels in each source.
 scaler = ECGNormalizer("zscore").fit(
     training_samples, scope="training", source_ids=training_record_ids,
     channel_names=channel_names,
 )
 scaler.save("results/preprocessing/training_normalizer.json")
-# W innym procesie / podczas inferencji, bez refit:
+# In another process/inference, no refund:
 scaler = ECGNormalizer.load("results/preprocessing/training_normalizer.json")
 x_new = scaler.transform(new_filtered_samples, channel_names=channel_names)
 ```
 
-Fit przyjmuje jedną tablicę; nie implementuje akumulacji online ani zbierania wielu plików. Dużych zbiorów nie należy bezrefleksyjnie kopiować do pamięci. Statystyki są liczone z równą wagą każdej próbki, nie każdego pacjenta. JSON zawiera wersję formatu, metodę, epsilon, zakres, clipping, offset, skalę, zakres statystyk, ID źródeł, nazwy kanałów i liczbę próbek. Przy transform wymagane są te same nazwy/kolejność kanałów, jeśli podano je przy fit. Jeśli nie zapisano nazw, sprawdzana jest wyłącznie liczba kanałów — zgodność odprowadzeń musi zapewnić wywołujący. JSON nie zawiera ECG i nie zapisuje parametrów filtracji: filtrację należy konfigurować tak samo osobno.
+Fit accepts one array; it does not implement online accumulations or collect multiple files. Large collections should not be unreflexively copied to memory. Statistics are counted with equal weight of each sample, not every patient. JSON contains format version, method, epsilon, range, clipping, offset, scale, range of statistics, source ID, channel names and number of samples. When transforming, the same channel names and order channels are required if given at fit. If the names are not written, only the number of channels is checked — the caller must ensure that the departures are compatible. JSON does not contain ECG and does not save filter parameters: filter must be configured the same way separately.
 
-### Przypadki brzegowe i polityka błędów
+### Coastal cases and error policy
 
-- Domyślny `epsilon=1e-8` jest bezwzględnym progiem w jednostkach wejścia (po filtracji MIT-BIH: mV), konfigurowalnym dla innych skal danych. Gdy std lub zakres jest <= epsilon, kanał daje stałe 0 w Z-score albo dolną granicę przedziału w Min-Max. Nie wzmacniamy tak drobnego szumu.
-- Reguła dotyczy statystyk z fit: kanał uznany za stały pozostaje wyzerowany/dolny także przy transform nowych danych. Może to ukryć późniejszy sygnał w takim kanale; należy kontrolować te przypadki w integracji. To świadoma polityka, nie dokładna kopia zachowania sklearn.
-- Sygnały jednoelementowe i stałe są poprawne. NaN/Inf są odrzucane czytelnym ValueError; nie imputujemy ani nie maskujemy braków w sygnale. Puste tablice, dane zespolone/nienumeryczne i nieprawidłowe wymiary są odrzucane.
-- Sprawdzamy parametry oraz skończoność wyniku. Przepełnienie dla skrajnych liczb powoduje ValueError, zamiast zwrócenia NaN/Inf.
-- Min-Max z zamrożonymi statystykami może dawać wartości poza zadanym zakresem dla nowych danych. Domyślne `clip=False` ich nie obcina. `clip=True` jest dostępne tylko dla Min-Max i może zniekształcić amplitudy. Z-score nowych danych nie musi mieć średniej 0 ani std 1.
+- The default `epsilon=1e-8` is an absolute threshold in input units (after MIT-BIH: mV filter), configurable for other data scales. When std or range is <= epsilon, the channel gives a constant 0 in Z-score or the lower limit of the range in Min-Max. We do not strengthen so little noise.
+- This policy follows the fitted statistics. A channel marked constant remains zero for Z-score or at the lower output bound for Min-Max during transform. This can hide later variation in that channel. Check the fit and channel compatibility on new data.
+- Single-element and constant signals are supported. NaN and Inf produce a descriptive ValueError. Empty, complex and nonnumeric arrays are rejected. The implementation does not impute samples.
+- We check the parameters and the end result. Overfill for extreme numbers causes ValueError, instead of returning NaN/Inf.
+- The default `clip=False` does not cut them. `clip=True` is only available for Min-Max and can distort the amplitudes. The Z-score of the new data does not have to have an average of 0 or std 1.
 
-### Wykresy i uruchomienie
+### Plots and commands
 
 ```bash
 cd ~/Pulpit/ECG-APP
@@ -227,31 +227,31 @@ cd ~/Pulpit/ECG-APP
 .venv/bin/python -m examples.normalize_ecg
 ```
 
-`examples/normalize_ecg.py` używa istniejącego loadera i `filter_recording` (0,5–45 Hz, rząd 4, bez notch). Normalizuje pełne nagrania osobno i pokazuje sekundy 10–13 każdego kanału w trzech kolumnach: po filtracji przed normalizacją (mV), Z-score, Min-Max (wyniki bezwymiarowe). Średnia i std pokazanego wycinka nie muszą wynosić 0 i 1: statystyki pochodzą z całego nagrania.
+`examples/normalize_ecg.py` uses the existing loader and `filter_recording` (0.5–45 Hz, order 4, no notch). Normalizes full recordings separately and shows seconds 10–13 of each channel in three columns: after filtering before normalization (mV), Z-score, Min-Max (dimensionless results). The average and std of the shown cut does not have to be 0 and 1: the statistics come from the entire recording.
 
-W `results/preprocessing/phase5/` zapisujemy:
+Outputs under `results/preprocessing/phase5/`:
 
 - `record_100_normalization.png`, `record_101_normalization.png`, `record_200_normalization.png`;
-- sześć plików `record_<ID>_<zscore|minmax>_parameters.json` — statystyki **per-recording**, nie parametry treningowe;
-- `normalization_summary.json` — statystyki wyników, konfiguracja i wynik sprawdzenia odtworzenia parametrów.
+- six `record_<ID>_<zscore|minmax>_parameters.json` files — statistics **per-recording**, not training parameters;
+- `normalization_summary.json` — results statistics, configuration and performance check.
 
-Pliki otworzysz kliknięciem w eksploratorze VS Code. Przy ponownym generowaniu podaj nowy katalog, np. `--output-dir results/preprocessing/phase5_run2`. Nie nadpisujemy istniejących obrazów ani JSON. Baza pozostaje bez zmian, a wyniki są wykluczone z Git istniejącą regułą `results/preprocessing/`.
+You can open the files by clicking on the VS Code explorer. Enter a new directory when you re-generate, e.g. `--output-dir results/preprocessing/phase5_run2`. We do not overwrite existing images or JSON. The database remains unchanged and the results are excluded from the Git existing `results/preprocessing/` rule .
 
-### Testy normalizacji
+### Normalization tests
 
-`tests/test_normalization.py` sprawdza znane wzory, niezależność kanałów, kształty i brak mutacji, sygnały stałe i niemal stałe, konfigurowalny zakres i epsilon, NaN/Inf i błędne parametry, brak refit podczas transform, stałe parametry treningowe, clipping, zgodność kanałów, walidację JSON i dokładne odtworzenie wyników po zapisie/odczycie. Obie metody sprawdzono także na pełnych przefiltrowanych rekordach 100, 101 i 200.
-
-
-Weryfikacja końcowa fazy 5: `.venv/bin/python -m pytest` — **186 passed, 68 warnings in 28.87s** (127 wcześniejszych i 59 nowych). Ostrzeżenia pochodzą z przestarzałego użycia pandas wewnątrz WFDB; nie wystąpiły błędy. Kontrola składni przez compileall przeszła. Skrypt wygenerował trzy PNG, sześć JSON z parametrami i raport JSON, kończąc pracę kodem 0.
-
-Dla obu kanałów każdego z trzech pełnych nagrań Z-score dał średnie bliskie 0 (bezwzględnie poniżej 2e-17) i std bliskie 1; Min-Max dał minimum 0 i maksimum 1. Odtworzenie parametrów JSON dało dokładnie identyczne wyniki transform dla wszystkich sześciu przypadków. Obrazy obejrzano: przebieg w czasie pozostaje taki sam, zmieniają się przesunięcie i skala amplitudy. W Min-Max lokalne fragmenty bywają skupione w wąskim zakresie przez ekstrema pełnego zapisu; nie utożsamiamy ich automatycznie z artefaktami. Nie są to wyniki klasyfikacji ani ocena kliniczna. Baza MIT-BIH pozostała bez zmian; prace zatrzymano po fazie 5.
+`tests/test_normalization.py` checks known results, independent channels, shapes, unmodified inputs, constant and near-constant signals, configurable ranges and epsilon, NaN and Inf, invalid parameters, and reproducible serialization and readback. They also cover transform without refitting, frozen training parameters, clipping, channel validation and JSON validation. Both methods were checked on full filtered recordings 100, 101 and 200.
 
 
-## Faza 6 — zsynchronizowane porównanie preprocessingu
+Final verification of phase 5: `.venv/bin/python -m pytest` — **186 passed, 68 Warnings in 28.87s** (127 earlier and 59 new). Warnings come from the outdated use of pandas inside WFDB; there were no errors. Syntax control by compileall passed. The script generated three PNGs, six JSONs with parameters and a JSON report, finishing work with code 0.
 
-Dodano `examples/compare_preprocessing.py`, moduł wizualizacji `src/preprocessing_comparison.py` i testy `tests/test_preprocessing_comparison.py`. Wcześniejsze funkcje loadera, filtracji i normalizacji pozostają bez zmian; nie powielono ich implementacji. Nie wprowadzono segmentacji uderzeń ani mapowania klas.
+For both channels, each of the three full Z-score recordings gave a mean close 0 (absolutely below 2e-17) and std close 1; Min-Max gave a minimum of 0 and a maximum of 1. The reconstruction of JSON parameters gave exactly the same transformation results for all six cases. The images were viewed: the course of time remains the same, the shift and the scale of the amplitude are changing. In Min-Max, local fragments are concentrated in a narrow range by the extreme of full recording; we do not automatically identify them with artifacts. These are not the results of classification or clinical evaluation. The MIT-BIH database remained unchanged; the work was stopped after phase 5.
 
-### Procedura i odtworzenie
+
+## Phase 6 — Synchronized comparison of preprocessing
+
+Added `examples/compare_preprocessing.py`, visualization module `src/preprocessing_comparison.py` and tests `tests/test_preprocessing_comparison.py`. Previous functions of loader, filtering and normalization remain unchanged; their implementation has not been duplicated. No impact segmentation or class mapping has been introduced.
+
+### Procedure and reproduction
 
 ```bash
 cd ~/Pulpit/ECG-APP
@@ -259,9 +259,9 @@ cd ~/Pulpit/ECG-APP
 .venv/bin/python -m pytest
 ```
 
-Skrypt odczytuje lokalne rekordy 100, 101 i 200. Używa istniejącego `filter_recording()` z ustawieniami domyślnymi: Butterworth high-pass 0,5 Hz i low-pass 45 Hz, rząd 4, SOS, zero-phase, notch wyłączony. Następnie wywołuje istniejące `normalize_ecg()` z domyślnym Z-score (epsilon 1e-8), per nagranie i per kanał. Statystyki nie są współdzielone pomiędzy nagraniami i nie powstaje globalny skaler.
+The script reads local records of 100, 101 and 200. It uses existing `filter_recording()` with default settings: Butterworth high-pass 0.5 Hz and low-pass 45 Hz, order 4, SOS, zero-phase, notch disabled. It then calls existing `normalize_ecg()` with default Z-score (epsilon 1e-8), per recording and per channel. Statistics are not shared between recordings and no global scaler is created.
 
-Całe nagranie jest filtrowane i normalizowane PRZED wybraniem odcinka do wyświetlenia. Domyślnie pokazujemy sekundy 10–20: powtarzalny, ilustracyjny fragment wewnątrz zapisu, oddalony od początku. Wybór nie był optymalizowany według etykiet i nie jest dowodem reprezentatywności całego rekordu ani wszystkich arytmii. To wyłącznie przedział do wizualizacji, nie segmentacja uderzeń. Można zmienić przedział i katalog:
+The whole recording is filtered and normalized before selecting the episode to be displayed. By default, we show 10–20 seconds: a repetitive, illustrated passage inside the recording, away from the beginning. The selection was not optimized according to the labels and is not proof of the representativeness of the entire record or all arrhythmias. This is only the visualization compartment, not the impact segmentation. You can change the interval and directory:
 
 ```bash
 .venv/bin/python -m examples.compare_preprocessing \
@@ -269,112 +269,112 @@ Całe nagranie jest filtrowane i normalizowane PRZED wybraniem odcinka do wyświ
   --output-dir results/preprocessing/phase6_run2
 ```
 
-Opcja `--data-dir` wskazuje inną lokalną lokalizację bazy. Dla ponownego uruchomienia wybierz nowy katalog wynikowy; istniejące PNG i CSV nie są nadpisywane. Żądany przedział musi być dostępny w całości; nie skracamy go po cichu na końcu nagrania.
+The option `--data-dir` indicates another local location of the database. Select a new output directory for restarting; existing PNG and CSV are not overwritten. The requested range must be available in full; we do not reduce it quietly at the end of the recording.
 
-### Obrazy
+### Figures
 
-W `results/preprocessing/phase6/` zapisujemy trzy obrazy PNG:
+Three PNG files under `results/preprocessing/phase6/`:
 
 - `record_100_preprocessing_comparison.png`;
 - `record_101_preprocessing_comparison.png`;
 - `record_200_preprocessing_comparison.png`.
 
-Każdy obraz ma trzy kolumny: surowe ECG, filtrowane ECG, filtrowane i znormalizowane Z-score ECG. Wiersze odpowiadają wszystkim dostępnym kanałom (dla tych nagrań: dwóm). Nazwy odprowadzeń i jednostki są na osiach Y; etapy nad panelami, a fs w tytule. Dla danych surowych i filtrowanych używamy jednostek z nagłówka (tu mV), a wynik Z-score jest bezwymiarowy. Nie wymuszamy wspólnego zakresu amplitud pomiędzy mV i skalą bezwymiarową.
+Each image has three columns: raw ECG, filtered ECG, filtered and standardized Z-score ECG. Poems correspond to all available channels (for these recordings: two). The names of the outputs and units are on Y-axis; the stages above the panels and fs in the title. For raw and filtered data we use units from the header (here mV), and the result of Z-score is dimensionless. We do not force a common range of amplitudes between mV and the dimensionless scale.
 
-Wszystkie panele mają dokładnie tę samą oś czasu: oryginalny indeks próbki / fs. Dla 360 Hz zakres [10, 20) s zawiera 3600 próbek o indeksach 3600–7199; prawa krawędź osi jest opisana jako 20 s. Nie ma resamplingu ani przesuwania tablic. Obrazy 18×8 cali zapisujemy w 300 dpi (5400×2400 pikseli dla dwóch kanałów). Otworzysz je kliknięciem w eksploratorze VS Code.
+All panels have exactly the same timeline: the original sample / fs index. For 360 Hz range [10, 20) s contains 3600 samples with 3600–7199 indices; the right edge of the axis is described as 20 s. There is no resampling or moving arrays. The images 18×8 inches are recorded in 300 dpi (5400×2400 pixels for two channels). Open them by clicking on the VS Code explorer.
 
-Czerwone punkty i oryginalne symbole oznaczają wyłącznie adnotowane uderzenia według istniejącej listy `BEAT_SYMBOLS`. Nie wyznaczamy nowych szczytów i nie przesuwamy markerów do lokalnego maksimum. Każdy panel używa tych samych oryginalnych pozycji; wysokość punktu pochodzi z danego etapu i kanału. Pozycje na lewej krawędzi wchodzą do przedziału, na prawej nie. Znaczniki inne niż uderzenia, np. `+`, są w tym porównaniu pomijane; nie zostały zamienione na klasy.
+Red points and original symbols mean only marked beats according to the existing `BEAT_SYMBOLS` list. We do not set new peaks or move markers to the local maximum. Each panel uses the same original positions; the height of the point originates from a given stage and channel. Positions on the left edge enter the compartment, on the right side not. Markers other than impacts, e.g. `+`, are ignored in this comparison; they have not been changed to classes.
 
-### Tabela CSV
+### CSV table
 
-`preprocessing_statistics.csv` zawiera 18 wierszy: 3 nagrania × 2 kanały × 3 etapy. Średnia, odchylenie populacyjne (`ddof=0`), minimum i maksimum odnoszą się **dokładnie do widocznego fragmentu**, a nie całego nagrania. Tabela zapisuje także ID nagrania, indeks i nazwę kanału, etap, jednostkę, fs, początek i koniec przedziału (koniec wyłączny), liczbę próbek oraz zakres statystyk i normalizacji.
+`preprocessing_statistics.csv` contains 18 lines: 3 recordings × 2 channels × 3 stages. Average, population deviation (`ddof=0`), minimum and maximum refer to **exactly to the visible fragment** and not to the entire recording. The table also records the recording ID, index and channel name, stage, unit, fs, beginning and end of the range (exclusive end), number of samples and range of statistics and normalization.
 
-To rozróżnienie jest istotne: Z-score był dopasowany do pełnego nagrania, więc sam wycinek może mieć średnią różną od 0 i std różne od 1. Nie są to błędy normalizacji. Tabela nie zawiera metryk klasyfikacji ani oceny modelu. Nie wyznaczamy podziału trening/walidacja/test ani ID pacjentów.
+The Z-score statistics come from the full recording. An excerpt can have a mean other than 0 and a standard deviation other than 1. This is expected. The example does not fit across training and validation.
 
-### Jak czytać zmiany
+### How to Read Changes
 
-High-pass ogranicza powolną składową bazową; może przesunąć poziom przebiegu i zmienić wolne składowe ECG. Low-pass wygładza szybkie oscylacje, ale może także zmienić amplitudy ostrych szczegółów. Filtracja nie jest gwarancją zachowania wszystkich parametrów morfologii. Filtrowanie w przód i wstecz ogranicza przesunięcie fazy i działa offline; efekty brzegowe nadal istnieją, dlatego nie filtrujemy krótkiego fragmentu osobno.
+High-pass limits the slow base component; it can move the run level and change the free ECG components. Low-pass smoothes out quick oscillations, but it can also change the amplitudes of sharp details. Filtration is not a guarantee to preserve all parameters of morphology. Filtration forward and backward limits phase shift and offline; shore effects still exist, therefore we do not filter a short fragment separately.
 
-Z-score zmienia przesunięcie i skalę amplitudy w każdym kanale. Dla kanału nieuznanego za stały jest to rosnąca transformacja liniowa: zachowuje indeksy ekstremów filtrowanego sygnału i kolejność próbek. Nie usuwa kolejnych zakłóceń i nie przywraca jednostek mV. Dla kanałów stałych/niemal stałych obowiązuje udokumentowana wcześniej reguła zerowania.
+Z-score changes the displacement and scale of the amplitude in each channel. For a channel not considered permanent, it is a growing linear transformation: it retains the extremity index of the filtered signal and the order of samples. It does not remove further interference or restore mV units. For constant or near-constant channels, the previously documented zero rule applies.
 
-Indeksy czasu i pozycje adnotacji są zgodne między etapami. Nie oznacza to, że każde lokalne maksimum po filtracji musi wypaść na identycznej próbce: wygładzenie może zmienić lokalną morfologię i położenie maksimum. Nie wykonywano detekcji R ani ilościowej oceny przesunięć szczytów w rzeczywistych nagraniach; znaczniki są niezmienionymi punktami odniesienia ekspertów, nie wynikiem detektora.
+Time indices and annotation positions are compatible between stages. This does not mean that each local maximum after filtering must fall on the same sample: smoothing can change the local morphology and location of the maximum. No R detection or quantitative evaluation of peak shifts in actual recordings has been performed; tags are unchanged expert reference points, not the result of the detector.
 
-### Testy fazy 6
+### Phase 6 tests
 
-Nowe testy sprawdzają zgodność z dotychczasowymi filtrami i normalizacją, kształty i brak mutacji, identyczne osie czasu wszystkich paneli, niezmienione współrzędne adnotacji, granice przedziału, pomijanie nieuderzeń, brak adnotacji, jeden/dwa kanały, etykiety i jednostki, zapis PNG w 300 dpi, odmowę nadpisania, poprawność wartości CSV oraz odczyt i porównanie rekordów 100/101/200. Test zachowania maksimum dotyczy etapu normalizacji na niezmiennym syntetycznym sygnale, nie twierdzenia o doskonałym zachowaniu maksimów przez filtr.
-
-
-Weryfikacja fazy 6: `.venv/bin/python -m pytest` — **203 passed, 71 warnings in 36.33s** (186 wcześniejszych i 17 nowych). Ostrzeżenia pochodzą z pandas używanego wewnątrz WFDB; nie wystąpiły błędy. Kontrola składni nowych plików przez compileall przeszła. Skrypt porównania zakończył się kodem 0, zapisując trzy PNG i CSV z 18 wierszami.
-
-Obejrzano wszystkie trzy wygenerowane porównania. W MLII rekordu 100 średnia widocznego fragmentu zmieniła się z około -0,3184 mV do -0,00147 mV po filtracji, ilustrując zmianę poziomu bazowego. W drugim kanale rekordu 101 nadal widoczne są oscylacje mimo wygładzenia; nie interpretujemy filtracji jako usunięcia całego szumu. W rekordzie 200 różne oryginalne symbole uderzeń pozostają w tych samych współrzędnych czasu we wszystkich etapach. Normalizacja przeskalowała amplitudy, zachowując czasowy przebieg filtrowanego sygnału. Są to obserwacje ilustracyjne, bez walidacji klinicznej. Nie zmieniono bazy ani domyślnych parametrów filtracji i normalizacji; prace zatrzymano po fazie 6.
+The tests check the existing filter and normalization functions, shapes, unmodified inputs, shared time axes, original annotation coordinates, range limits and missing annotations, and one- and two-channel inputs. Additional checks cover non-beat exclusions, labels, units, 300 dpi PNG output, overwrite protection, CSV values and records 100/101/200. Peak-index preservation was checked for normalization of a fixed synthetic signal. It does not imply that filtering preserves every peak.
 
 
-## Faza 7 — segmentacja uderzeń według eksperckich adnotacji
+Phase 6: `.venv/bin/python -m pytest` — **203 passed, 71 yards in 36.33s** (186 previous and 17 new). Warnings came from the Pandas used inside WFDB; there were no errors. Syntax checks of new files by compileall went through. The comparison script ended with code 0 by writing three PNG and CSV with 18 lines.
 
-Dodano `src/segmentation.py`, `examples/segment_ecg.py` i `tests/test_segmentation.py`. Nie zmieniono loadera, filtrów, normalizacji ani danych MIT-BIH. Nie szukamy nowych pików R: punktem odniesienia jest zawsze pozycja eksperta odczytana przez istniejący loader, używający `wfdb.rdann(..., "atr")`.
+All three generated comparisons were watched. In the MLII record 100, the mean of the visible fragment changed from about -0.3184 mV to -0.00147 mV after filtration, illustrating the change in the base level. The second channel of record 101 still shows oscillations despite smoothing; we do not interpret filtering as removing all noise. In the record 200 different original impact symbols remain in the same time coordinates in all stages. Normalization scaled the amplitudes, preserving the temporal course of the filtered signal. These are illustrative observations, without clinical validation. The database or default parameters for filtering and normalization were not changed; the work was stopped after phase 6.
 
-### Dokładna definicja okna
 
-Dla fs i żądanych czasów `before_seconds` i `after_seconds`:
+## Phase 7 — Impact segmentation according to expert annotations
+
+Added `src/segmentation.py`, `examples/segment_ecg.py` and `tests/test_segmentation.py`. No loader, filters, normalization or MIT-BIH data has been changed. We are not looking for new R peaks: the reference point is always the expert position read by the existing loader, using `wfdb.rdann(..., "atr")`.
+
+### The exact definition of the window
+
+For fs and requested times `before_seconds` and `after_seconds`:
 
 ```text
 before_samples = floor(before_seconds * fs + 0.5)
 after_samples  = floor(after_seconds  * fs + 0.5)
 start = annotation_position - before_samples
 stop  = annotation_position + after_samples
-window = signal[start:stop]  # stop jest wyłączny
+window = signal[start:stop]  # stop is exclusive
 length = before_samples + after_samples
 ```
 
-Każdy czas jest zaokrąglany osobno do najbliższej próbki, z połówkami w górę. Wymagamy dodatnich czasów dających co najmniej jedną próbkę po każdej stronie. Przy 360 Hz, 0,25 s i 0,45 s otrzymujemy 90 + 162 = **252 próbki**, bez dodatkowego `+1`. Adnotacja wypada zawsze pod indeksem 90 (indeksowanie od zera), nie w geometrycznym środku asymetrycznego okna. Ostatnia próbka ma czas względny 161/360 s, a prawa granica wyłączna 0,45 s. Przy innych fs rzeczywiste czasy po zaokrągleniu mogą minimalnie różnić się od żądanych; liczby próbek i fs są zachowane w konfiguracji.
+Each time is rounded separately to the nearest sample, with halves up. We require positive times that give at least one sample on each side. At 360 Hz, 0,25 s and 0,45 s we get 90 + 162 = **252 samples**, without an additional `+1`. Annotation always falls under index 90 (indexting from zero), not in the geometric center of the asymmetric window. The last sample has a relative time of 161/360 s and the right exclusive limit of 0,45 s. For other fs, actual times after rounding may be minimally different from requested; the number of samples and fs are preserved in configuration.
 
-Jeśli start < 0 albo stop > liczba próbek nagrania, pomijamy całe okno. Dopuszczamy start == 0 i stop == długość nagrania. Nie dopełniamy zerami, nie skracamy okien i nie zmieniamy punktu adnotacji. Raport zawiera łączną liczbę pominięć brzegowych i osobno naruszenia lewej oraz prawej granicy. Dla zapisu krótszego od całego okna obie przyczyny mogą dotyczyć tej samej adnotacji — w liczbie łącznej liczymy ją raz.
+If you start < 0 or stop > the number of video samples, skip the whole window. We allow the start > 0 and stop > the length of the recording. We do not complete with zeros, we do not shorten the windows and we do not change the notation point. The report contains the total number of border omissions and separate infringements of the left and right border. For writing shorter than the whole window both reasons may relate to the same annotation — in the total number we count it once.
 
-### Wybór adnotacji
+### Annotation Selection
 
-Używamy istniejącej listy `BEAT_SYMBOLS`: N, L, R, B, A, a, J, S, V, r, F, e, j, n, E, /, f, Q. Opisy symboli sprawdzono w tabeli adnotacji zainstalowanej biblioteki WFDB. Zachowujemy oryginalne symbole bez mapowania do klas AAMI i bez tworzenia etykiet dla nieadnotowanego ECG. Znaczniki rytmu `+`, jakości `~`, artefaktu `|`, fale P/T, pacer spike bez uderzenia i inne nieuderzenia są wykluczane. Lista nie jest schematem klas i może wymagać jawnego rozszerzenia dla innych baz/customowych adnotacji.
+The existing `BEAT_SYMBOLS` list contains N, L, R, B, A, a, J, S, V, r, F, e, j, n, E, /, f and Q. Symbol meanings were checked against the installed WFDB annotation table. Custom codes from other databases require explicit validation. The segmenter preserves original symbols and assigns no labels to unannotated ECG. It excludes rhythm markers `+`, quality markers `~`, artifact markers `|`, P/T waves, pacing spikes without a beat and other non-beat annotations. This is a beat-symbol list rather than an AAMI class map.
 
-Błędne pozycje (niecałkowite, ujemne, poza nagraniem, nieuporządkowane), niespójne metadane i NaN/Inf powodują ValueError. Puste adnotacje i brak prawidłowych uderzeń dają poprawną pustą tablicę `[0, channels, length]`. Powtórzone pozycje zachowujemy w oryginalnej kolejności wraz z indeksami adnotacji, bez automatycznego usuwania duplikatów.
+Errors (incomplete, negative, off-record, unordered), inconsistent metadata and NaN/Inf cause ValueError. Empty annotations and no correct beats give a correct empty array of `[0, channels, length]`. Repeated entries are retained in the original order along with annotation index, without automatically removing duplicates.
 
-### API i struktura dla Anny
+### API and structure for Anna
 
 ```python
 from src.data_loader import load_recording
 from src.segmentation import segment_recording, segment_heartbeats
 
 record = load_recording("100")
-beats = segment_recording(record)  # pełna filtracja, Z-score per recording, potem okna
+beats = segment_recording(record)  # full filtering, Z-score per recording, then windows
 print(beats.X.shape)              # (2271, 2, 252)
-print(beats.annotation_symbols)   # oryginalne symbole, jeszcze bez klas AAMI
+print(beats.annotation_symbols)   # original symbols, yet without AAMI classes
 print(beats.report)
 ```
 
-`segment_heartbeats(...)` wycina okna z dostarczonej tablicy `[samples]` albo `[samples, channels]` i NIE filtruje/normalizuje ponownie. Należy podać zgodne nazwy kanałów i jednostki; bez nich zapisujemy ogólne nazwy i jednostkę `unspecified`. `segment_recording(...)` jest wygodnym wrapperem dla istniejącego ECGRecording: przetwarza pełny zapis przez `filter_recording` oraz `ECGNormalizer`, dopiero potem wycina okna. Obsługuje także rekord jednokanałowy. Parametry okna są konfigurowalne; `filter_kwargs` pozwala świadomie użyć istniejących opcji filtrowania.
+`segment_heartbeats(...)` extracts windows from a supplied `[samples]` or `[samples, channels]` array. The caller supplies the signal and aligned annotations. This function does not repeat filtering or normalization. Supply aligned lead names and units. When unavailable, the segmenter uses generic names and `unspecified` units. The `segment_recording(...)` wrapper runs `filter_recording` and `ECGNormalizer` on the full recording before extracting windows. It supports single-lead recordings, configurable window sizes and explicit filtering options through `filter_kwargs`.
 
-Wynik to `SegmentedHeartbeats` w pamięci:
+The result is `SegmentedHeartbeats` in memory:
 
-- `X`: float64, `[number_of_beats, number_of_channels, sequence_length]`, dla obecnego wrappera bezwymiarowe;
-- `record_ids`, `annotation_positions`, `annotation_indices`, `annotation_symbols`, `annotation_aux_notes`: jeden element na okno, w tej samej kolejności;
-- `patient_group_ids`: jawnie przekazana grupa (`patient_group_id=...`) albo pusty string oznaczający **nieznaną grupę**, nigdy automatycznie ID nagrania;
+- `X`: float64, `[number_of_beats, number_of_channels, sequence_length]`, for the current dimensional wrapper;
+- `record_ids`, `annotation_positions`, `annotation_indices`, `annotation_symbols`, `annotation_aux_notes`: one entry per window, in the same order.
+- `patient_group_ids`: an openly transmitted group (`patient_group_id=...`) or an empty string meaning **unknown group**, never automatically recording ID;
 - `sampling_frequency`, `channel_names`, `units`, `before_samples`, `after_samples`;
-- `report`: liczby ekstrakcji, nieuderzeń i pominięć brzegowych, liczby wykluczonych symboli oraz oryginalne indeksy pominiętych adnotacji;
-- `configuration`: czasy żądane, rzeczywiste liczby próbek, sposób zaokrąglania, polityka granic, lista symboli uderzeń, pochodzenie grupy pacjenta, parametry filtracji i dopasowane statystyki normalizacji.
+- `report`: the number of extractions, failures and shore omissions, the number of excluded symbols and the original indexes of omitted annotations;
+- `configuration`: times requested, actual number of samples, rounding method, border policy, list of impact symbols, origin of patient group, filtration parameters and matched normalization statistics.
 
-`annotation_positions` to oryginalne indeksy PRÓBEK w nagraniu; `annotation_indices` to indeksy w oryginalnej tablicy ADNOTACJI. Anna może użyć record_ids do późniejszego dołączenia wiarygodnej mapy pacjentów. Same record_ids nie gwarantują rozłączności pacjentów pomiędzy nagraniami; niewypełnionych grup nie wolno traktować jako gotowego podziału. Nie ustalaliśmy grup pacjentów ani splitów.
+`annotation_positions` is the original sample index in the recording; `annotation_indices` is the index in the original ADNOTATION board. Anna can use record_ids to later include a reliable patient map. Record_ids alone do not guarantee patient separation between recordings; unfilled groups must not be treated as a ready-to-distribution. We have not established patient groups or splits.
 
-Nie dodano `y`, grupowania AAMI, balansowania, augmentacji ani finalnego eksportu datasetu. Przyszłe użycie PyTorch będzie wymagało jawnej konwersji dtype na uzgodniony typ (np. float32); tu nie dodajemy zależności PyTorch.
+`y`, AAMI grouping, balancing, augmentation or final dataset export has not been added. Future use of PyTorch will require an open conversion of dtype to an agreed type (e.g. float32); here we do not add PyTorch dependencies.
 
-### Normalizacja i odtwarzalność
+### Normalisation and reproducibility
 
-Domyślnie wrapper używa istniejących ustawień: Butterworth 0,5–45 Hz, rząd 4, zero-phase, bez notch; Z-score per kanał pełnego nagrania, epsilon 1e-8. Nie liczymy wspólnych statystyk dla 100, 101 i 200 i nie normalizujemy każdego uderzenia osobno. Konfiguracja zachowuje dokładne statystyki i metadane użytego normalizatora.
+By default, wrapper uses existing settings: Butterworth 0.5–45 Hz, order 4, zero-phase, no notch; Z-score per channel full recording, epsilon 1e-8. We do not count common statistics for 100, 101 and 200 and we do not normalize each beat separately. The configuration retains accurate statistics and metadata of the standardizer used.
 
-Per-recording korzysta z całego nagrania, w tym przyszłych próbek; jest metodą offline. Inferencja musi mieć ten sam kontekst lub używać świadomie ustalonego innego wariantu. Nie wolno filtrować ani wyliczać statystyk przez granicę niezależnych części czasowych. Okna mogą zachodzić na siebie i zawierać części sąsiednich uderzeń; to nie jest detekcja granic morfologicznych. Przyszłe podziały nie mogą losowo rozdzielać okien tego samego pacjenta.
+Per-recording uses the entire recording, including future samples; it is offline. Inference must have the same context or use a consciously established other variant. Do not filter or calculate statistics across the border of independent time parts. Windows may overlap and contain parts of adjacent beats; this is not detection of morphological boundaries. Future divisions cannot randomly separate the windows of the same patient.
 
-Opcjonalnie `segment_recording(record, normalizer=fitted_scaler)` stosuje WYŁĄCZNIE `transform` dostarczonego skalera, bez refit. Anna może przekazać wcześniej zapisany i wczytany ECGNormalizer dopasowany wyłącznie na jej zbiorze treningowym. Zgodność kanałów i konfiguracji musi zostać zachowana. Wrapper nie sprawdza tożsamości pacjentów ani uprawnień do użycia źródeł skalera. Testy potwierdzają, że przekazane statystyki pozostają niezmienione.
+Optionally `segment_recording(record, normalizer=fitted_scaler)` uses ONLY `transform` of the provided scaler, without refund. Anna can pass the previously saved and loaded ECGNormalizer only on her training set. The compatibility of the channels and configuration must be preserved. Wrapper does not check the identity of patients or the permission to use the scaler sources. Tests confirm that the transmitted statistics remain unchanged.
 
-Filtracja offline nadal może powodować efekty brzegowe. Pominięcie niepełnych okien nie jest gwarancją braku takich efektów w kompletnych oknach blisko początku/końca. Krótkie zapisy mogą zostać odrzucone przez istniejący filtr przed segmentacją; funkcja niskopoziomowa nie wymaga filtracji i poprawnie raportuje brak kompletnych okien.
+Offline filtering can still cause edge effects. Leaving incomplete windows is not a guarantee that there are no such effects in complete windows close to the start or end. Short records can be rejected by the existing filter before segmentation; the low-level function does not require filtering and correctly reports the lack of complete windows.
 
-### Uruchomienie i wyniki lokalne
+### Launch and local results
 
 ```bash
 cd ~/Pulpit/ECG-APP
@@ -382,90 +382,90 @@ cd ~/Pulpit/ECG-APP
 .venv/bin/python -m pytest
 ```
 
-Skrypt przetwarza po jednym pełnym nagraniu na raz i nie zapisuje macierzy X do plików. Dla dużej bazy nie należy niepotrzebnie gromadzić wyników wszystkich nagrań w RAM. Parametry CLI: `--data-dir`, `--output-dir`, `--before-seconds`, `--after-seconds`. Powtórne generowanie wymaga nowego katalogu, np. `--output-dir results/preprocessing/phase7_run2`: nie nadpisujemy istniejących obrazów ani JSON.
+The script processes one full recording at a time and does not save X arrays to files. For a large database, the results of all recordings in RAM should not be gathered unnecessarily. CLI parameters: `--data-dir`, `--output-dir`, `--before-seconds`, `--after-seconds`. Regeneration requires a new directory, e.g. `--output-dir results/preprocessing/phase7_run2`: we do not overwrite existing images or JSON.
 
-| Rekord | Wszystkie adnotacje | Wycięte uderzenia | Nieuderzenia | Niepełne okna | Lewa / prawa granica |
-|---|---:|---:|---:|---:|---:|
+| Record | All annotations | Extracted windows | Non-beat annotations | Incomplete windows | Left / right boundary |
+| --- | ---: | ---: | ---: | ---: | ---: |
 | 100 | 2274 | 2271 | 1 | 2 | 1 / 1 |
 | 101 | 1874 | 1864 | 9 | 1 | 1 / 0 |
 | 200 | 2792 | 2600 | 191 | 1 | 0 / 1 |
 
-Powody wykluczenia nieuderzeń: 100 — `+`: 1; 101 — `+`: 1, `~`: 4, `|`: 4; 200 — `+`: 148, `~`: 43. Zatem łącznie pominięto odpowiednio 3, 10 i 192 adnotacje, z dwóch rozłącznych kategorii (nieuderzenia i niepełne okna). Szczegółowe indeksy są w raporcie.
+Reasons for the exclusion of failures: 100 — `+`: 1; 101 — `+`: 1, `~`: 4, `|`: 4; 200 — `+`: 148, `~`: 43. Thus, together, 3, 10 and 192 annotations were omitted, respectively, from two separate categories (un hit and incomplete windows).
 
-`results/preprocessing/phase7/` zawiera dla każdego ID 100, 101, 200:
+`results/preprocessing/phase7/` contains for each ID 100, 101, 200:
 
-- `record_<ID>_raw_annotations.png`: oryginalne ECG obu kanałów w sekundach 10–20 z niezmienionymi pozycjami i symbolami eksperckimi (istniejący wykres pokazuje też szare nieuderzenia);
-- `record_<ID>_heartbeat_segments.png`: trzy pierwsze kompletne uderzenia z tego przedziału, oba kanały, po filtracji i Z-score. Oś X to czas względem eksperckiej pozycji; czerwony punkt i linia przy 0 s wskazują tę adnotację. Numer oryginalnej próbki i symbol są w tytule panelu;
-- `segmentation_summary.json`: diagnostyczne liczby, konfiguracja, kształty i pozycje pokazanych przykładów; **nie jest finalnym eksportem datasetu** i nie zawiera macierzy X.
+- `record_<ID>_raw_annotations.png`: the original ECG of both channels in 10–20 seconds with unchanged positions and expert symbols (the existing chart also shows grey non-flashes);
+- `record_<ID>_heartbeat_segments.png`: the first three complete hits from this compartment, both channels, after filtering and Z-score. X axis is the time relative to the expert position; the red point and line at 0s indicate this annotation. The original sample number and the symbol are in the title of the panel;
+- `segmentation_summary.json`: diagnostic numbers, configuration, shapes and positions of the examples shown; **is not the final export of dataset** and does not contain an X matrix.
 
-Obrazy zapisano w 300 dpi. Można je otworzyć kliknięciem w eksploratorze VS Code. Są to ilustracje wycięcia według adnotacji, bez oceny klinicznej czy wyników modelu.
-
-
-### Weryfikacja fazy 7
-
-`.venv/bin/python -m pytest`: **239 passed, 74 warnings in 38.55s** — 203 wcześniejsze i 36 nowych testów. Ostrzeżenia dotyczą pandas wewnątrz WFDB; nie wystąpiły błędy. Testy obejmują długość i wyrównanie okien, granice dokładne i niepełne, zaokrąglanie przy innym fs, różne liczby kanałów, oryginalne symbole i notatki, ID źródła i opcjonalną grupę pacjenta, puste wyniki, odrzucenie NaN/Inf i błędnych danych, brak mutacji i refit skalera treningowego, konfigurację domyślną, współrzędne wykresów oraz pełne rekordy 100/101/200. Kontrola składni nowych plików przez compileall przeszła.
-
-Skrypt przykładów zakończył się kodem 0, zapisując sześć PNG i diagnostyczny JSON. Obejrzano wykresy segmentów wszystkich trzech nagrań: pozycja 0 s odpowiada oryginalnej adnotacji. W drugim kanale nie zawsze jest to maksimum wychylenia; nie przesuwamy tego punktu. Nie wyciągamy z przykładów wniosków o poprawności klinicznej ani skuteczności przyszłego modelu. Nie zapisano macierzy datasetu i nie rozpoczęto fazy 8.
+The images are written in 300 dpi. They can be opened by clicking on the VS Code explorer. These are pictures of the cut-out by annotation, without clinical evaluation or model results.
 
 
-## Faza 8 — mapowanie oryginalnych symboli do pięciu klas AAMI-style
+### Phase 7 verification
 
-Dodano `src/label_mapping.py`, `examples/map_heartbeat_labels.py` i `tests/test_label_mapping.py`. Moduł korzysta z istniejącego `SegmentedHeartbeats`, `segment_recording` i całego poprzedniego preprocessingu bez powielania lub zmiany ich implementacji. Tablice `annotation_symbols` zawierają oryginalne, rozróżniające wielkość liter symbole WFDB; pozostają nienaruszone.
+`.venv/bin/python -m pytest`: **239 passed, 74 warnings in 38.55s** — 203 previous and 36 new tests. Warnings apply to pandas inside WFDB; no errors occurred. Tests include window length and alignment, precise and incomplete limits, rounding at other fs, various channels, original symbols and notes, source ID and optional patient group, blank results, rejection of NaN/Inf and incorrect data, no mutations and refit of the training scaler, default configuration, graph coordinates, and full records of 100/101/200. The syntax control of the new files through the compileall has passed.
 
-### Cel, konwencja i źródła
+The script of the examples ended with code 0, writing six PNG and diagnostic JSON. The graphs of the segments of all three recordings were viewed: position 0 s corresponds to the original annotation. In the second channel this is not always the maximum tilt; we do not move this point. We do not draw from examples of conclusions about clinical correctness or effectiveness of the future model. Dataset matrix has not been written and phase 8 has not been started.
 
-Grupowanie łączy szczegółowe rodzaje uderzeń w pięć wspólnych kategorii wejściowych do późniejszej klasyfikacji. Nie jest diagnozą rytmu ani oceną modelu. Definicje symboli sprawdzono w [oficjalnej tabeli PhysioNet](https://archive.physionet.org/physiobank/annotations.shtml), a przyporządkowanie w tabeli 1 pracy [Das i Ari, 2014, ECG Beats Classification Using Mixture of Features](https://onlinelibrary.wiley.com/doi/10.1155/2014/178436). Nazywamy je **AAMI-style**: nie przeprowadzono audytu pełnego, licencjonowanego tekstu normy EC57 ani nie deklarujemy zgodności całego protokołu ewaluacji z normą. W publikacjach występują różne zestawy rekordów, w tym wyłączenia nagrań stymulatorowych; tutaj żadne takie wyłączenia nie są wykonywane automatycznie.
 
-| Klasa | Indeks | Oryginalne symbole | Znaczenie grupy |
-|---|---:|---|---|
-| N | 0 | N, L, R, e, j | Uderzenia normalne i powiązane: także bloki odnóg i pobudzenia zastępcze przedsionkowe/węzłowe |
-| S | 1 | A, a, J, S | Pobudzenia nadkomorowe ektopowe |
-| V | 2 | V, E | Pobudzenia komorowe, w tym zastępcze |
-| F | 3 | F | Fuzja pobudzenia komorowego i normalnego |
-| Q | 4 | /, f, Q | Stymulowane, fuzja stymulowanego i normalnego oraz nieklasyfikowalne |
+## Phase 8 — mapping of original symbols to five AAMI-style classes
 
-Kolejność `CLASS_NAMES = ('N', 'S', 'V', 'F', 'Q')` jest stała. Indeksy są umową interfejsu projektu, nie kodami numerycznymi WFDB. N nie oznacza wyłącznie zdrowego serca, a Q nie oznacza dowolnego błędu lub nieznanego symbolu. `J` i `j`, `F` i `f`, `A` i `a` mają różne znaczenia. Normalizacja nie zmienia etykiet.
+Added `src/label_mapping.py`, `examples/map_heartbeat_labels.py` and `tests/test_label_mapping.py`. The module reuses `SegmentedHeartbeats`, `segment_recording` and the existing preprocessing workflow. No signal is recomputed by label mapping. The `annotation_symbols` arrays retain the original case-sensitive WFDB symbols.
 
-### Nieznane, nieobjęte mapą i nieuderzenia
+### Purpose, convention and sources
 
-`map_symbol(symbol)` i domyślne `map_segments(segments)` zatrzymują się z ValueError, jeśli symbol nie ma przyporządkowania. Nie ma automatycznego przypisania do N ani Q. `B`, `n`, `r` są rozpoznanymi symbolami uderzeń w fazie 7, ale nie należą do wskazanej przez projekt mapy domyślnej. Są jawnie nieprzyporządkowane. `?` (learning/unclassified during learning) nie jest oryginalnym `Q`; jest pomijany przez istniejącą selekcję fazy 7 i nie został tutaj dodany do Q. Ta polityka może różnić się od rozszerzonych map spotykanych w innych pracach.
+The grouping combines specific types of beats into five common entry categories for subsequent classification. It's not a rhythm diagnosis or a model assessment. Symbol definitions are checked in [official PhysioNet table](https://archive.physionet.org/physiobank/annotations.shtml) and the assignment in Table 1 of work [Das and Ari, 2014, ECG Beats Classification Using Mix of Features](https://onlinelibrary.wiley.com/doi/10.1155/2014/178436). We call them **AAMI-style**: no audit of the full, licensed text of EC57 nor do we declare the entire evaluation protocol to conform to the norm. There are different sets of records in the publications, including the exclusion of stimulator recordings; no such shutdowns are performed automatically here.
 
-`unknown_policy="mark"` zachowuje KAŻDY segment i oznacza brak przyporządkowania `y=-1`, `mapped_classes="UNMAPPED"`. To znacznik techniczny, **nie szósta klasa i nie poprawny target CNN**. Przed przyszłym użyciem Anna musi sprawdzić `mapped_mask` i świadomie rozstrzygnąć takie przypadki. Nie usuwamy ich automatycznie ani nie wykonujemy balansowania. Raport podaje `unmapped_symbol_counts` i jawne mianowniki procentów.
+| Class | Index | Original symbols | Group interpretation |
+| --- | ---: | --- | --- |
+| N | 0 | N, L, R, e, j | Normal and related beats, including bundle branch blocks and atrial or junctional escape beats |
+| S | 1 | A, a, J, S | Supraventricular ectopic beats |
+| V | 2 | V, E | Ventricular agitation, including replacements |
+| F | 3 | F | Fusion of a ventricular and a normal beat |
+| Q | 4 | /, f, Q | Stimulated, stimulated and normal fusion and unclassified |
 
-Nieuderzenia takie jak `+` (rytm), `~` (jakość) czy `|` (artefakt) są wykluczone wcześniej w segmentacji. Nie można dodać ich do własnej mapy jako uderzeń przez to API. Niepełne okna brzegowe także zostały już pominięte w fazie 7. Raporty zachowują te powody oddzielnie od symboli nieprzyporządkowanych podczas mapowania.
+The order `CLASS_NAMES = ('N', 'S', 'V', 'F', 'Q')` is constant. The indexes are the contract of the project interface, not the numeric codes WFDB. N does not mean only a healthy heart, and Q does not mean any error or unknown symbol. `J` and `j`, `F` and `f`, `A` and `a` have different meanings. Normalization does not change labels.
 
-Konfiguracja: `mapping={symbol: class_name, ...}` w `map_symbol`, `map_segments` i `summarize_recordings` zastępuje całą domyślną mapę, a nie rozszerza jej po cichu. Klasy i ich indeksy pozostają stałe. Przykładowe świadome rozszerzenie to `custom = {**DEFAULT_MAPPING, "r": "V"}`; nie jest używane w naszych wynikach. Własna mapa jest walidowana, kopiowana i porządkowana deterministycznie; należy ją zachować wraz z danymi.
+### Unknown, not covered by map and non-hitting
 
-### Rzeczywiste liczebności wybranych nagrań
+`map_symbol(symbol)` and default `map_segments(segments)` stop with ValueError if the symbol is not assigned. There is no automatic assignment to N or Q. `B`, `n`, `r` are recognized stroke symbols in phase 7, but do not belong to the default map indicated by the design. They are clearly undirected. `?` (learning/unclassified during learning) is not the original `Q`; it is ignored by the existing phase 7 selection and it has not been added to Q. This policy may differ from extended maps found in other works.
 
-Poniższe liczby odnoszą się do kompletnych segmentów po fazie 7, bez balansowania:
+`unknown_policy="mark"` retains every segment and means no assignment of `y=-1`, `mapped_classes="UNMAPPED"`. This is a technical marker, **not sixth grade and not the correct CNN target**. Before future use, Anna has to check `mapped_mask` and deal with such cases. We do not remove them automatically or balance them. The report provides `unmapped_symbol_counts` and the public percentage denominators.
 
-| Rekord | N | S | V | F | Q | Razem segmentów | Unmapped |
-|---|---:|---:|---:|---:|---:|---:|---:|
+Failures such as `+` (rhythm), `~` (quality) or `|` (artefact) are excluded earlier in segmentation. It is not possible to add them to their own map as hits by this API. The incomplete boundary windows have also been omitted in phase 7. Reports retain these reasons separately from symbols not sorted during mapping.
+
+Configuration: `mapping={symbol: class_name, ...}` in `map_symbol`, `map_segments` and `summarize_recordings` replaces the entire default map rather than extending it quietly. Classes and their indexes remain constant. An example of conscious extension is `custom = {**DEFAULT_MAPPING, "r": "V"}`; it is not used in our results. The own map is validated, copied and arranged by determination; it should be kept with the data.
+
+### The actual number of selected recordings
+
+The following numbers refer to complete segments after phase 7, without balancing:
+
+| Record | N | S | V | F | Q | Total segments | Unmapped |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 100 | 2237 | 33 | 1 | 0 | 0 | 2271 | 0 |
 | 101 | 1859 | 3 | 0 | 0 | 2 | 1864 | 0 |
 | 200 | 1742 | 30 | 826 | 2 | 0 | 2600 | 0 |
-| Łącznie wybrane | 5838 | 66 | 827 | 2 | 2 | 6735 | 0 |
+| Total selected | 5838 | 66 | 827 | 2 | 2 | 6735 | 0 |
 
-| Rekord | N [%] | S [%] | V [%] | F [%] | Q [%] |
-|---|---:|---:|---:|---:|---:|
+| Record | N [%] | S [%] | V [%] | F [%] | Q [%] |
+| --- | ---: | ---: | ---: | ---: | ---: |
 | 100 | 98,5029 | 1,4531 | 0,0440 | 0 | 0 |
 | 101 | 99,7318 | 0,1609 | 0 | 0 | 0,1073 |
 | 200 | 67,0000 | 1,1538 | 31,7692 | 0,0769 | 0 |
 
-Procenty są udziałem w przyporządkowanych segmentach; dla tych nagrań jest to również udział we wszystkich segmentach, ponieważ nie ma unmapped. Dane nie są estymacją częstości chorób w populacji. Nie liczymy wag klas ani współczynników do balansowania.
+The percentages are involved in assigned segments; for these recordings it is also a share in all segments because there is no unmapped. The data are not an estimate of the frequency of diseases in the population. We do not count class weights or balance factors.
 
-Oryginalne symbole kompletnych segmentów: 100 — N=2237, A=33, V=1; 101 — N=1859, A=3, Q=2; 200 — N=1742, A=30, V=826, F=2. Szczegółowe liczby wszystkich surowych adnotacji są osobno w `original_symbol_counts.csv` i JSON; nie należy utożsamiać ich z liczbą gotowych okien.
+Original symbols of complete segments: 100 — N=2237, A=33, V=1; 101 — N=1859, A=3, Q=2; 200 — N=1742, A=30, V=826, F=2. The detailed numbers of all raw notations are separately in `original_symbol_counts.csv` and JSON; they should not be identified with the number of finished windows.
 
-Zgodność z fazą 7:
+Compliance with phase 7:
 
-- 100: 2274 adnotacje = 2271 segmentów + 1 nieuderzenie (`+`) + 2 okna brzegowe;
-- 101: 1874 = 1864 + 9 nieuderzeń (`+`:1, `~`:4, `|`:4) + 1 okno brzegowe;
-- 200: 2792 = 2600 + 191 nieuderzeń (`+`:148, `~`:43) + 1 okno brzegowe.
+- 100: 2274 annotations = 2271 segments + 1 failure (`+`) + 2 border windows;
+- 101: 1874 = 1864 + 9 failures (`+`:1, `~`:4, `|`:4) + 1 edge window;
+- 200: 2792 = 2600 + 191 failures (`+`:148, `~`:43) + 1 edge window.
 
-Mapowanie nie odrzuciło żadnego segmentu w tych trzech nagraniach. Suma klas zgadza się dokładnie z wyjściem segmentacji.
+Mapping did not reject any segment in these three recordings. Total classes agree exactly with the segmentation output.
 
-### Struktura gotowa do dalszej pracy Anny
+### Structure ready for Anna's further work
 
 ```python
 from src.data_loader import load_recording
@@ -473,33 +473,33 @@ from src.segmentation import segment_recording
 from src.label_mapping import map_segments, class_distribution
 
 segments = segment_recording(load_recording("100"))
-labeled = map_segments(segments)  # default: błąd przy symbolu spoza mapy
-print(labeled.X.shape)           # (2271, 2, 252), to samo X co w segments
-print(labeled.y.shape)           # (2271,), int64, klasy 0..4
+labeled = map_segments(segments)  # default: error on non-map symbol
+print(labeled.X.shape)           # (2271, 2, 252), same X as in segments
+print(labeled.y.shape)           # (2271,), int64, classes 0..4
 print(labeled.class_names)       # ('N', 'S', 'V', 'F', 'Q')
-print(labeled.mapped_classes)    # oryginalne segmenty dostają etykiety grup
+print(labeled.mapped_classes)    # original segments get group labels
 print(labeled.segments.annotation_symbols)
 print(class_distribution(labeled))
 ```
 
-`LabeledHeartbeats` jest wrapperem zawierającym dotychczasowy `SegmentedHeartbeats` (bez kopiowania dużej tablicy X), `y`, `mapped_classes`, `class_names`, wybraną mapę i politykę unknown. `mapped_mask` informuje o przyporządkowaniu. Dla każdego indeksu i zachowane są bez zmian w `.segments`: oryginalny symbol, ID nagrania, pozycja próbki, indeks adnotacji, notatka pomocnicza, dostępna grupa pacjenta, nazwy i jednostki kanałów, fs, raport i konfiguracja preprocessingu. Nic nie jest sortowane ani przestawiane względem X. Nie dodano zależności PyTorch, konwersji X do float32 ani finalnego eksportu datasetu.
+`LabeledHeartbeats` is a wrapper containing the existing `SegmentedHeartbeats` (without copying a large X-plate), `y`, `mapped_classes`, `class_names`, selected map and policy unknown. `mapped_mask` informs about the assignment. For each index and they are kept unchanged in `.segments`: original symbol, recording ID, sample position, annotation index, auxiliary note, available patient group, channel names and units, fs, report and preprocessing configuration. Nothing is sorted or reset with respect to X. No PyTorch dependencies were added, X conversion to float32 or final dataset export.
 
-Grupy pacjentów nadal są **nierozwiązane** (pusty string, zgodnie z fazą 7); raport podaje liczbę takich segmentów. Nie tworzymy nowych ID pacjentów. Same ID nagrań nie gwarantują rozłączności pacjentów — oficjalna [dokumentacja MIT-BIH](https://physionet.org/content/mitdb/1.0.0/) opisuje 48 zapisów 47 osób i wspólnego pacjenta rekordów 201/202. Zachowujemy informacje dla Anny, ale nie implementujemy jej mapy pacjentów ani walidacji.
+The patient groups are still **unsolved** (string blanks according to phase 7); the report gives the number of such segments. We do not create new patient IDs. Record ID alone does not guarantee patient separation — official [MIT-BIH document](https://physionet.org/content/mitdb/1.0.0/) describes 48 entries of 47 people and a joint patient records 201/202. We retain information for Anna, but we do not implement her patient maps or validations.
 
-### Zestawienie wszystkich dostępnych rekordów
+### A summary of all available records
 
 ```python
 from src.label_mapping import summarize_recordings
-summary = summarize_recordings()  # domyślnie wszystkie kompletne lokalne rekordy
-# Alternatywnie ograniczony zakres:
+summary = summarize_recordings()  # default all complete local records
+# Alternatively, restrict the record selection:
 summary = summarize_recordings(record_ids=["100", "101", "200"])
 ```
 
-Funkcja przetwarza po jednym nagraniu, używa rzeczywistej istniejącej segmentacji i zwraca małe zestawienia per nagranie oraz sumę. Nie łączy macierzy ECG w RAM i niczego nie eksportuje. Raportuje wszystkie symbole źródłowych adnotacji osobno od symboli segmentów i unknown. Powtarzające się ID na liście są odrzucane, aby zapobiec podwójnemu liczeniu. Wyjątki przy niepoprawnych danych nie są ignorowane. Obecne zapisane wyniki dotyczą wyłącznie 100, 101, 200; nie deklarujemy wykonania pełnego zestawienia wszystkich 48 nagrań.
+The function processes after one recording, uses the actual existing segmentation and returns small compilations per recording and sum. It does not connect ECG arrays in RAM and does not export anything. It reports all the source symbols of annotations separately from segment and unknown symbols. Repeated IDs in the list are rejected to prevent double counting. Exceptions with incorrect data are not ignored. The current results only apply to 100, 101, 200; we do not declare that a full set of all 48 recordings is performed.
 
-Procenty `class_percentages_of_mapped` mają mianownik mapped_count; `class_percentages_of_segments` — wszystkie segmenty, w tym unmapped. Suma tych drugich może być <100%, gdy istnieją symbole nieprzyporządkowane. Dla pustych danych procenty i liczebności wynoszą 0; kolejność i obecność wszystkich pięciu klas pozostaje stała.
+The percentages of `class_percentages_of_mapped` have the denominator mapped_count; `class_percentages_of_segments` — all segments, including the unmapped. The sum of the latter may be <100% when there are symbols not allocated. For empty data percentages and numbers are 0; the order and presence of all five classes remains constant.
 
-### Odtworzenie i pliki wynikowe
+### Reproduction and output files
 
 ```bash
 cd ~/Pulpit/ECG-APP
@@ -507,112 +507,112 @@ cd ~/Pulpit/ECG-APP
 .venv/bin/python -m pytest
 ```
 
-W `results/preprocessing/phase8/`:
+Outputs under `results/preprocessing/phase8/`:
 
-- `original_symbols.png`: symbole wszystkich adnotacji i kompletnych segmentów osobno dla każdego nagrania;
-- `aami_class_counts.png`: liczby pięciu klas per nagranie i łącznie;
-- `available_class_examples.png`: rzeczywisty segment każdej obecnej klasy, oba kanały, oryginalny symbol, ID i pozycja; tu wszystkie pięć klas występuje łącznie (Q pochodzi z 101, F z 200);
-- `class_distribution.csv`: 20 wierszy (trzy nagrania i suma × pięć klas), liczby i procenty z jawnymi mianownikami;
-- `original_symbol_counts.csv`: wszystkie symbole źródłowe, liczba adnotacji i segmentów oraz liczba wykluczeń przed mapowaniem;
-- `label_mapping_summary.json`: mapa, indeksy, liczebności, segmentacyjne powody wykluczeń, unresolved groups i metadane przykładów; nie zawiera X i nie jest finalnym eksportem datasetu.
+- `original_symbols.png`: symbols of all annotations and complete segments separately for each recording;
+- `aami_class_counts.png`: the number of five classes per recording and combined;
+- `available_class_examples.png`: the actual segment of each current class, both channels, original symbol, ID and position; here all five classes occur cumulatively (Q comes from 101, F from 200);
+- `class_distribution.csv`: 20 lines (three recordings and a total of × five classes), numbers and percentages with open denominators;
+- `original_symbol_counts.csv`: all source symbols, number of annotations and segments and number of exclusions before mapping;
+- `label_mapping_summary.json`: map, indices, numbers, segmentative reasons for exclusion, unresolved groups and metadata examples; it does not contain X and is not a final export of dataset.
 
-Obrazy zapisujemy w 300 dpi. Wybór przykładu jest deterministyczny: pierwszy dostępny kompletny segment klasy w kolejności rekordów 100, 101, 200. Nie wyszukujemy najładniejszych przebiegów; Q może przedstawiać silnie zaburzony sygnał. Jeśli klasa nie występuje, nie tworzymy sztucznego przykładu — skrypt odnotowuje brak. Otwórz pliki w eksploratorze VS Code. Powtórne generowanie wymaga nowego katalogu, np. `--output-dir results/preprocessing/phase8_run2`. Opcja `--data-dir` wskazuje lokalną bazę. Zapis nie nadpisuje istniejących wyników.
+Figures are exported at 300 dpi. The selection of the example is deterministic: the first available complete segment of the class in the order of records 100, 101, 200. We don't look for the prettiest runs; Q can present a highly disturbed signal. If the class does not exist, we do not create an artificial example — the script is missing. Open files in VS Code Explorer. Regeneration requires a new directory, e.g. `--output-dir results/preprocessing/phase8_run2`. The `--data-dir` option indicates the local base. The record does not overwrite existing results.
 
-### Ograniczenia
+### Limitations
 
-To grupowanie uderzeń, nie rozpoznawanie AF ani diagnoza pacjenta. N i Q są heterogeniczne; scalenie symboli traci szczegółowość, dlatego zachowujemy oryginały. Liczby zależą od wersji adnotacji, wyboru rekordów i okien brzegowych. Statystyki normalizacji pozostają per nagranie, bez łączenia walidacyjnych/testowych pacjentów w globalnym skalerze; ograniczenia offline i późniejszej inferencji z fazy 5/7 nadal obowiązują. Brak finalnego eksportu, balansowania, augmentacji, modelu, treningu, metryk i walidacji pacjentów. Prace kończymy na fazie 8.
-
-
-### Weryfikacja fazy 8
-
-Końcowe `.venv/bin/python -m pytest`: **283 passed, 77 warnings in 68.46s** (239 wcześniejszych i 44 nowe testy). Ostrzeżenia pochodzą z pandas wewnątrz WFDB; nie wystąpiły błędy. Nowe testy weryfikują każdy z 15 symboli domyślnej mapy, indeksy, deterministyczność, nieznane symbole i sentinel, własne mapy, zachowanie metadanych i kolejności, unresolved patient groups, liczby i oba mianowniki procentów, puste wejścia, błędne metadane, agregację bez podwójnego liczenia oraz prawdziwą segmentację rekordów 100/101/200.
-
-Kontrola składni przez compileall przeszła. Skrypt przykładów zakończył się kodem 0 i wygenerował trzy PNG, dwie tabele CSV i diagnostyczny JSON. Wszystkie trzy obrazy obejrzano. Łącznie jest 6735 kompletnych segmentów i 6735 przyporządkowanych etykiet; nie wystąpiły symbole nieprzyporządkowane. Przykłady wszystkich pięciu klas pochodzą z rzeczywistych adnotowanych okien. Nie zmieniono plików MIT-BIH ani poprzednich modułów preprocessingu. Nie rozpoczęto fazy 9.
+These are beat groups. The export does not identify AF rhythm or establish patient diagnoses. N and Q are heterogeneous, and the source symbols remain available. Counts depend on annotation version, record selection and boundary windows. Normalization remains per recording. A shared fit must not include validation or test patients. Offline and inference constraints from phases 5/7 still apply. At phase 8, the final export, balancing, augmentation, models, training, metrics and patient validation were outside scope.
 
 
-## Faza 9 — niezrównoważenie klas i opcjonalne narzędzia tylko dla treningu
+### Phase 8 verification
 
-Dodano `src/class_imbalance.py`, `examples/analyze_class_imbalance.py` i `tests/test_class_imbalance.py`. Używamy istniejących loadera, filtrów, normalizacji, segmentacji i domyślnej mapy z fazy 8 bez zmian. Nowe funkcje analizy przyjmują `LabeledHeartbeats`; nie modyfikują jego ECG, etykiet ani metadanych.
+Final `.venv/bin/python -m pytest`: **283 passed, 77 Warnings in 68.46s** (239 previous and 44 new tests). Warnings came from pandas inside WFDB; no errors occurred. New tests verify each of the 15 default map symbols, indices, determinism, unknown symbols and Sentinel, its own maps, the preservation of metadata and order, unresolved patient groups, numbers and both percentage denominators, empty inputs, incorrect metadata, aggregation without double counting, and true record segmentation 100/101/200.
 
-### Pełna analiza rzeczywistych danych lokalnych
+Syntax control by compileall has passed. The script of examples ended with code 0 and generated three PNGs, two CSVs and diagnostic JSONs. All three images have been viewed. A total of 6735 complete segments and 6735 assigned labels; there were no unordered symbols. Examples of all five classes come from actual annotated windows. MIT-BIH files and previous preprocessing modules have not been changed. Phase 9 has not been started.
 
-Przetworzono **wszystkie 48 kompletnych lokalnych nagrań** — także nagrania stymulatorowe, bez dodatkowych wyłączeń. Każdy rekord został rzeczywiście wczytany, przefiltrowany i znormalizowany dotychczasowymi ustawieniami, podzielony na okna 252 próbek i zmapowany do dotychczasowych pięciu klas. Nie jest to zestawienie samych surowych adnotacji ani wynik symulacji. Nagrania przetwarzano pojedynczo, bez łączenia całej macierzy X w RAM.
 
-| Klasa | Liczba kompletnych segmentów | Udział [%] |
-|---|---:|---:|
+## Phase 9 - Class imbalance classes and optional tools only for training
+
+Added `src/class_imbalance.py`, `examples/analyze_class_imbalance.py` and `tests/test_class_imbalance.py`. We use existing loader, filters, normalization, segmentation and default map from phase 8 unchanged. New analysis features adopt `LabeledHeartbeats`; they do not modify its ECG, labels, or metadata.
+
+### Full analysis of actual local data
+
+All **48 complete local recordings**, including paced recordings, were processed without further exclusions. Each recording was loaded, filtered and normalized with the existing settings, segmented into windows of 252 samples and mapped to the existing five classes. Processing was recording by recording and did not combine the entire X array in RAM. The counts come from the actual processed recordings.
+
+| Class | Number of complete segments | Share [%] |
+| --- | ---: | ---: |
 | N | 90594 | 82,77053 |
 | S | 2781 | 2,54084 |
 | V | 7235 | 6,61020 |
 | F | 802 | 0,73274 |
 | Q | 8040 | 7,34569 |
-| Razem | 109452 | 100 |
+| Total | 109452 | 100 |
 
-Klasa większościowa: **N**. Najmniejsza niepusta klasa: **F**. Iloraz N/F = **112,96009975**, czyli około 113:1. Nie ma klas pustych w całej bazie. Descriptory `majority_classes` i `minority_nonempty_classes` zwracają listy, aby poprawnie obsługiwać remisy.
+Majority Class: **N**. Smallest nonempty class: **F**. N/F ratio = **112,96009975**, or about 113:1. There are no empty classes in the entire database. Descriptions `majority_classes` and `minority_nonempty_classes` return the letters to handle the draws correctly.
 
-Domyślny, konfigurowalny znacznik `rare_count_threshold=1000` oznacza **0 < liczba < 1000**, osobno dla analizowanej całości lub pojedynczego rekordu. Globalnie spełnia go F. Nie jest to próg kliniczny ani reguła doboru balansowania. Klasy puste są raportowane osobno, nie wchodzą do mianownika majority/minority. Dla pustego wejścia iloraz wynosi `None`, a procenty 0; przy jednej niepustej klasie iloraz wynosi 1. Procenty analizy dotyczą wyłącznie zmapowanych segmentów. Nieprzyporządkowane etykiety -1 są zliczane osobno, nigdy jako N/Q.
+The default configurable tag `rare_count_threshold=1000` means **0 < number < 1000**, separately for the entire or single record analysed. Globally, it's F. This is not a clinical threshold or a balance selection rule. Empty classes are reported separately, they do not enter the denominator majority/minority. For an empty input, the quotient is `None` and the percentage is 0; at one empty class the quotient is 1. The percentages of the analysis relate only to Mapped segments. Unallocated labels -1 are counted separately, never as N/Q.
 
-Globalny audyt liczebności:
+Global population audit:
 
 ```text
-112647 wszystkich adnotacji
-= 109452 kompletnych segmentów
-+ 3153 znaczników niebędących uderzeniami
-+ 42 niepełne okna brzegowe
+112647 total annotations
+= 109452 complete segments
++ 3153 non-beat markers
++ 42 incomplete boundary windows
 
-109452 kompletnych segmentów = 109452 etykiet N/S/V/F/Q + 0 unmapped
+109452 complete segments = 109452 N/S/V/F/Q labels + 0 unmapped
 ```
 
-Sprawdzono ten związek w każdym nagraniu oraz zgodność liczebności po indeksach całkowitych z istniejącym raportem mapowania. Globalne liczby oryginalnych symboli w segmentach: `/`=7025, A=2546, E=106, F=802, J=83, L=8072, N=75022, Q=33, R=7255, S=2, V=7129, a=150, e=16, f=982, j=229. Q jako grupa obejmuje więc 8007 uderzeń `/` lub `f` i tylko 33 oryginalne Q. Nie wolno utożsamiać całej grupy Q wyłącznie z nieklasyfikowalnymi uderzeniami lub zakłóceniami.
+This relationship was tested in each recording and the compatibility of the number after the total indices with the existing mapping report. Global numbers of original symbols in segments: `/`=7025, A=2546, E=106, F=802, J=83, L=8072, N=75022, Q=33, R=7255, S=2, V=7129, a=150, e=16, f=982, j=229. Q as a group therefore includes 8007 beats `/` or `f` and only 33 original Q. The entire Q group must not be identified solely with unclassified beats or disturbances.
 
-### Różnice pomiędzy nagraniami
+### Differences between recordings
 
-`recording_class_distribution.csv` zawiera wszystkie 48 rekordów, pięć liczebności i pięć procentów na rekord, klasy rzadkie i brakujące, większość/mniejszość oraz iloraz dla niepustych klas. Nie zakładamy, że rekord jest pacjentem.
+`recording_class_distribution.csv` covers all 48 records. It reports five class counts and percentages per record, rare and absent classes, majority and minority information, and the number of absent classes. Records and patients are distinct units.
 
-Klasy występują w następującej liczbie nagrań: N — 47, S — 32, V — 37, F — 17, Q — 9. W **46 z 48 rekordów** brakuje przynajmniej jednej klasy. Dla F aż 734 z 802 okien pochodzi z rekordów 208 i 213; taka koncentracja nie oznacza dużej różnorodności pacjentów i nie jest rozwiązywana samym powtarzaniem próbek. Lista nagrań zawierających rzadkie klasy oraz lista brakujących klas są w JSON i tabeli per rekord.
+Classes are recorded in the following number of recordings: N — 47, S — 32, V — 37, F — 17, Q — 9. In **46 of 48 records** missing at least one class. For F as many as 734 of 802 windows come from 208 and 213 records; such concentration does not mean a large variety of patients and is not solved by repetition of samples alone. List of recordings containing rare classes and list of missing classes are in JSON and table per record.
 
-Wszystkie 109452 grup pacjentów pozostają nierozwiązane tak jak wcześniej. Zachowujemy oryginalne ID nagrań, a `recording_patient_groups.csv` oznacza grupy jako unresolved, bez wymyślania identyfikatorów. Raporty per rekord zachowują konfigurację preprocessingu i segmentacyjne powody wykluczeń; istniejące `LabeledHeartbeats` zachowuje pełne pozycje i metadane źródłowe. Same ID rekordów nie gwarantują rozłączności pacjentów. Anna musi najpierw ustalić wiarygodne grupy pacjentów, w tym powiązanie rekordów 201/202 opisane w dokumentacji MIT-BIH.
+All 109452 patient groups remain unsolved as before. We keep the original recording ID, and `recording_patient_groups.csv` means groups as unresolved, without inventing identifiers. Reports per record retain preprocessing configuration and segmentation reasons for exclusion; existing `LabeledHeartbeats` retains full positions and source metadata. Record ID alone does not guarantee patient separation. Anna must first establish reliable patient groups, including the relationship of the 201/202 records described in the MIT-BIH documentation.
 
-### Dlaczego imbalance ma znaczenie?
+### Why class imbalance matters
 
-Duża liczba uderzeń N może zdominować uczenie, podczas gdy pomyłki na rzadkich S/F pozostaną słabo widoczne w wyniku zbiorczym. Accuracy liczy poprawne decyzje bez uwzględnienia tego, że większość przykładów może należeć do jednej klasy: wysoka wartość nie gwarantuje rozpoznawania mniejszości. Nie implementowano ani nie obliczano tutaj Accuracy, F1, AUPRC ani innych metryk modelu. Ich dobór i późniejsza ocena należą do Anny. Globalne częstości bazy nie są estymacją częstości arytmii w populacji klinicznej.
+A large number of N-beats can dominate the teaching, while mistakes on rare S/F will remain poorly visible as a result of the aggregate. Accuracy counts the correct decisions without taking into account that most examples may belong to one class: high value does not guarantee recognition of minorities. Accuracy, F1, AUPRC or other model metrics have not been implemented or calculated here. Their selection and subsequent evaluation belong to Anna. The global base rates are not an estimate of the frequency of arrhythmias in the clinical population.
 
-### Możliwe strategie — analiza, nie zastosowany pipeline treningowy
+### Possible strategies — analysis, unused pipeline training
 
-| Strategia | Zalety | Wady i ryzyka dla ECG |
-|---|---|---|
-| Wagi klas | Zachowują wszystkie próbki; nie powiększają macierzy ECG | Wzmacniają także błędne/zakłócone etykiety rzadkich klas; duże wagi mogą utrudniać uczenie; nie tworzą różnorodności pacjentów |
-| Losowy oversampling | Prosty, odtwarzalny; zwiększa częstość prezentacji rzadkich uderzeń bez zmiany ich morfologii | Powtarza te same okna i pacjentów; ryzyko przeuczenia; więcej kroków/próbek; nie tworzy nowej informacji |
-| Losowy undersampling | Zmniejsza liczbę próbek i koszt obliczeń | Może usunąć wiele użytecznych i różnorodnych uderzeń N; zrównanie do najmniejszej klasy może być bardzo stratne |
-| Augmentacja | Potencjalnie zwiększa różnorodność sygnałów treningowych | Szum, skalowanie lub deformacje czasu mogą zmienić P/QRS/T i znaczenie etykiety; wymagają osobnego uzasadnienia i kontroli. Nie zaimplementowano augmentacji ani syntetycznych uderzeń |
+| Strategy | Benefits | Disadvantages and risks for ECG |
+| --- | --- | --- |
+| Class weights | Keep all samples without expanding the ECG array | Also amplify erroneous or noisy rare-class labels. Heavy weights can make optimization harder. Patient diversity stays the same |
+| Random oversampling | Simple and reproducible. Presents rare beats more often while preserving morphology | Repeats windows and patients, may encourage memorization and increases steps or samples. It adds no new information |
+| Random undersampling | Reduces the number of samples and the cost of calculations | It can remove many useful and diverse N beats; alignment to the smallest class can be very lossy |
+| Augmentation | Potentially increases the variety of training signals | The noise, scaling or time deformations can change P/QRS/T and the meaning of the label; they require separate justification and control. Augmentation and synthetic beats have not been implemented. |
 
-Dla późniejszych eksperymentów rozsądnym punktem odniesienia są wagi klas albo kontrolowany oversampling treningu; nie wykazano ich przewagi w tym projekcie. Agresywny undersampling całej większości może usuwać ważne dane. Nie należy automatycznie łączyć silnych wag i pełnego oversamplingu, ponieważ obie metody mogą nadmiernie zwiększyć wpływ tej samej mniejszości. Wybór strategii, jej intensywności i sposobu użycia w funkcji straty/samplerze należy do Anny. Nie ustalamy ich na podstawie wyników testowych.
+For later experiments, a reasonable reference point is the weights of classes or controlled oversampling training; their advantage in this project has not been demonstrated. Aggressive undersampling of the whole majority can remove important data. Do not automatically combine strong weights and full oversampling because both methods can unduly increase the impact of the same minority. The choice of strategy, its intensity and the way it is used in the loss or sampler function belongs to Anna. We do not determine them on the basis of test results.
 
-Resampling całej bazy przed podziałem grozi przeciekiem — kopie tego samego uderzenia i pacjenta mogą znaleźć się w różnych częściach. Wagi i rozkład samplera także muszą wynikać wyłącznie z treningu. Walidacja/test zachowują oryginalny rozkład. Zobacz [oficjalne omówienie resamplingu i leakage](https://github.com/scikit-learn-contrib/imbalanced-learn/blob/master/doc/common_pitfalls.rst). Nie dodano zależności imbalanced-learn ani sklearn.
+Resampling of the entire base prior to division threatens to leak — copies of the same beat and the patient can be found in different parts. The weights and distribution of the sampler also have to be based solely on the training. Validation and test retain the original distribution. See [official discussion of resampling and leakage](https://github.com/scikit-learn-contrib/imbalanced-learn/blob/master/doc/common_pitfalls.rst). No imbalanced-learning or scikit-learn dependencies were added.
 
-### API analizy
+### Analysis API
 
 ```python
 from src.class_imbalance import analyze_database, analyze_labeled
-report = analyze_database()  # rzeczywista pełna lokalna baza, bez balansowania
+report = analyze_database()  # a real full local base, without balancing
 # report = analyze_database(record_ids=["100", "101", "200"])
-# analyze_labeled(labeled) analizuje istniejący obiekt bez ponownego preprocessingu.
+# analyze_labeled(labelled) analyses an existing object without reprocessing.
 ```
 
-`describe_counts` realizuje czystą arytmetykę i może być testowane na małych fixture'ach. Raporty produkcyjne skryptu pochodzą jednak wyłącznie z `analyze_database` i rzeczywistych okien. Sumy z fazy 8 dla 100/101/200 pozostają niezmienione. Parametr `progress` pozwala obserwować przetwarzanie nagrań. Nie eksportujemy końcowego datasetu.
+`describe_counts` implements pure arithmetic and can be tested on small fixtures. However, the production reports of the script come exclusively from `analyze_database` and actual windows. The sums from phase 8 for 100/101/200 remain unchanged. The `progress` parameter allows you to observe the processing of recordings. We do not export the final dataset.
 
-### Narzędzia treningowe: warunki użycia i ograniczenia zabezpieczeń
+### Training tools: conditions of use and security restrictions
 
-Nie ma domyślnego wejścia do balansowania ani funkcji automatycznie uruchamianej przez analizę. Dodano:
+There is no default entry for balance or function automatically activated by analysis. Added:
 
-- `make_training_subset(labeled, indices, *, partition, patient_split_confirmed)` — wymaga jawnej niepustej listy indeksów, `partition="train"`, `patient_split_confirmed=True`, rozstrzygniętych grup pacjentów i poprawnych etykiet 0..4. Odrzuca duplikaty, indeksy poza zakresem, całą tablicę źródłową i nierozwiązane grupy. Nie wybiera indeksów ani pacjentów. Zapisuje kopie metadanych i etykiet tylko wybranych próbek jako tablice read-only, bez kopiowania/modyfikowania X.
-- `training_class_weights(subset)` — liczy wyłącznie z przekazanego treningu `n_train / (k_present * count_class)`. Dla klas nieobecnych zwraca 0, bez dzielenia przez zero. Jest to wariant [wzoru inverse-frequency](https://sklearn.org/stable/modules/generated/sklearn.utils.class_weight.compute_class_weight.html), gdzie k to liczba klas obecnych w treningu; nie liczymy wag z globalnej tabeli. Wynik to słownik indeks klasy → float, bez implementacji loss.
-- `training_sampling_indices(subset, strategy=..., random_seed=...)` — zwraca indeksy w ŹRÓDŁOWYM `LabeledHeartbeats`, nie nowe ECG i nie indeksy względne podzbioru. Wymaga jawnego nieujemnego seedu. Oversample zachowuje oryginały i dodaje losowe powtórzenia do liczebności największej obecnej klasy; undersample losuje bez zwracania do najmniejszej niepustej. Wynik jest przemieszany deterministycznie dla ustalonego seedu/wersji NumPy. Klasy puste nie są tworzone.
+- `make_training_subset(labeled, indices, *, partition, patient_split_confirmed)` requires explicit nonempty indices, `partition="train"`, `patient_split_confirmed=True`, resolved patient groups and valid labels 0..4.
+- `training_class_weights(subset)` — counts only from the given training `n_train / (k_present * count_class)`. For absent classes it returns 0, without dividing by zero. This is a variant [model inverse-frequency](https://sklearn.org/stable/modules/generated/sklearn.utils.class_weight.compute_class_weight.html), where k is the number of classes present in the training; we do not count scales from the global table. The result is a dictionary of the class index → float, without implementation of the loss.
+- `training_sampling_indices(subset, strategy=..., random_seed=...)` returns indices into the source `LabeledHeartbeats`. It creates no ECGs and does not return indices relative to the subset. Supply an explicit nonnegative seed. Retain the same library versions to reproduce the sample order.
 
-Klasa `TrainingSubset` przechowuje też ID rekordów, grupy pacjentów, pozycje adnotacji i rozmiar źródła. Obie funkcje ponownie sprawdzają kontrakt. Surowe y, brak podzbioru, etykiety unmapped, walidacja/test albo brak potwierdzenia są odrzucane. Gdy wszystkie wybrane próbki należą do jednej klasy, sampler nie naprawi braku pozostałych.
+`TrainingSubset` also stores original record IDs, patient groups, annotation positions and the source size. Both functions revalidate the contract. They reject a bare y vector, missing subset, unmapped label, validation or test partition, and unconfirmed patient separation.
 
-**Ograniczenie:** API opiera się również na deklaracji wywołującego. Nie może udowodnić, że źródło nie zostało wcześniej ograniczone do samego treningu, że grupy są prawdziwe lub że nie ma wspólnego pacjenta w walidacji/test. Odrzucenie pełnej tablicy jest zabezpieczeniem przed przypadkowym użyciem globalnego zbioru, a nie kryptograficzną gwarancją braku leakage. Przygotowanie i sprawdzenie splitu należy wyłącznie do Anny; nie implementujemy go. W szczególności nie wolno dostarczać wymyślonych grup tylko po to, aby przejść walidację API.
+**Limitation:** The API relies on the caller to confirm the split. It cannot establish whether the source was previously restricted to training, whether the patient groups are genuine, or whether any patient also appears in validation or test. Rejecting the full input is a safeguard against accidental use of the complete dataset. The modeling workflow is responsible for constructing and verifying the split. Never invent groups to pass validation.
 
-Szablon integracyjny (zmienne ma wcześniej ustalić Anna; faza 9 ich nie tworzy):
+Integrative template (variables are to determine Anna in advance; phase 9 does not create them):
 
 ```python
 from src.class_imbalance import (
@@ -623,18 +623,18 @@ train = make_training_subset(
     anna_train_indices,
     partition="train", patient_split_confirmed=True,
 )
-# Wybór strategii należy do Anny, to nie polecenie łączenia obu metod:
+# The choice of strategy is Anna's, not a command to combine both methods:
 weights = training_class_weights(train)
 sampled_source_indices = training_sampling_indices(
     train, strategy="oversample", random_seed=42,
 )
-# Późniejszy kod Anny może użyć source_indices do dostępu do X i y.
-# Nie używaj tego na validation/test i nie przeliczaj wag z tych części.
+# Anna's later code can use source_indices to access X and y.
+# Do not use this on validation/test and do not count scales from these parts.
 ```
 
-Nie wykonywano tych operacji na rzeczywistym kompletnym zbiorze ani nie tworzono splitu. Testy narzędzi korzystają z małych syntetycznych fixture'ów; rzeczywiste liczebności analizy nie pochodzą z tych fixture'ów. Brak klasy w treningu jest problemem pokrycia danych, którego waga 0 ani powtarzanie próbek nie rozwiąże. Użycie wag, długość epoki, sampler i późniejsza ocena to obowiązki Anny. Statystyki preprocessingu nie powinny być dopasowywane globalnie do niezależnych pacjentów; dotychczasowe ograniczenia normalizacji per nagranie nadal obowiązują.
+These operations have not been performed on the actual complete set or have not been developed. Tool tests use small synthetic fixtures; the actual size of the analysis does not come from these fixtures. The lack of class in the training is a problem of data coverage, which weight 0 or repetition of samples will not solve. Using scales, age length, sampler and subsequent evaluation are Anna's duties. Preprocessing statistics should not be adapted globally to independent patients; the previous limits of normalization per recording are still valid.
 
-### Reprodukcja i pliki wynikowe
+### Reproduction and output files
 
 ```bash
 cd ~/Pulpit/ECG-APP
@@ -642,112 +642,112 @@ cd ~/Pulpit/ECG-APP
 .venv/bin/python -m pytest
 ```
 
-Parametry: `--data-dir`, `--output-dir`, `--rare-count-threshold`. Przy powtórnym generowaniu wybierz nowy katalog, np. `--output-dir results/preprocessing/phase9_run2`; nie nadpisujemy istniejących plików.
+Parameters: `--data-dir`, `--output-dir`, `--rare-count-threshold`. When re-generating, select a new directory, e.g. `--output-dir results/preprocessing/phase9_run2`; we do not overwrite existing files.
 
-W `results/preprocessing/phase9/` zapisano:
+Outputs under `results/preprocessing/phase9/`:
 
-- `class_counts.png` — rzeczywiste globalne liczebności;
-- `class_percentages.png` — udziały procentowe;
-- `class_counts_log.png` — liczebności na osi logarytmicznej; puste klasy są pomijane w tym wykresie, ale pozostają w tabeli;
-- `recording_class_heatmap.png` — 48 rekordów × pięć klas, kolor ln(1+count), a liczby w komórkach są surowymi liczebnościami; zero pozostaje zerem danych;
-- `class_distribution.csv` — 5 wierszy liczebności, udziałów i flag zero/rare;
-- `recording_class_distribution.csv` — 48 wierszy z liczebnościami i procentami per rekord oraz klasami rzadkimi/brakującymi;
-- `recording_patient_groups.csv` — zachowane rekordy i jawnie nierozwiązane grupy pacjentów;
-- `segmentation_audit.csv` — zgodność sum adnotacji, segmentów, mapped/unmapped i powodów wykluczeń w każdym rekordzie;
-- `imbalance_summary.json` — pełny raport opisowy i konfiguracje (bez ECG i bez globalnych wag treningowych).
+- `class_counts.png` — actual global numbers;
+- `class_percentages.png` — percentage shares;
+- `class_counts_log.png` — number on the logarithmic axis; empty classes are omitted in this chart but remain in the table;
+- `recording_class_heatmap.png` — 48 records × five classes, color ln(1+count) and numbers in cells are crude numbers; zero remains data zero;
+- `class_distribution.csv` — 5 rows of numbers, shares and zero/rare flags;
+- `recording_class_distribution.csv` — 48 rows with record-level counts and percentages, rare classes and missing classes.
+- `recording_patient_groups.csv` — records preserved and openly unresolved patient groups;
+- `segmentation_audit.csv` — the conformity of the sum of annotations, segments, mapped/unmapped and the reasons for exclusion in each record;
+- `imbalance_summary.json` — full description report and configurations (without ECG and without global training scales).
 
-Obrazy zapisano w 300 dpi; otworzysz je w eksploratorze VS Code. Wszystkie wyniki są wykluczone istniejącą regułą Git `results/preprocessing/`. Nie zmieniono bazy ani mapy AAMI i nie rozpoczęto fazy 10.
-
-
-### Weryfikacja fazy 9
-
-Końcowe `.venv/bin/python -m pytest`: **321 passed, 80 warnings in 34.72s** — 283 wcześniejsze i 38 nowych testów. Ostrzeżenia pochodzą z użycia przestarzałego API pandas wewnątrz WFDB, bez błędów. Testy obejmują liczebności/procenty, remisy i mniejszość niepustą, zera, puste wejścia, unmapped, deterministyczność, zachowanie metadanych, walidację selekcji treningowych, wzór wag, obecne/nieobecne klasy samplera, źródłowe indeksy oraz integrację z prawdziwymi rekordami 100/101/200.
-
-Pełny skrypt analizy 48 rekordów zakończył się kodem 0, bez wywoływania narzędzi balansowania. Zweryfikowano również wszystkie per-record sumy i procenty zapisane w JSON oraz liczby wierszy czterech CSV (5, 48, 48, 48). Obejrzano cztery obrazy. Kontrola składni nowych plików przez compileall przeszła. Nie wdrożono modelu, treningu, podziału danych, ewaluacji, augmentacji, SMOTE ani finalnego eksportu. Baza i istniejąca mapa AAMI pozostały bez zmian. Prace zakończono po fazie 9.
+The images are written in 300 dpi; you will open them in the VS Code explorer. All results are excluded by the existing Git `results/preprocessing/` rule. No database or map of AAMI has been changed and phase 10 has not been started.
 
 
-## Faza 10 — finalny eksport i przekazanie datasetu Annie
+### Phase 9 verification
 
-Eksport zakończono i niezależnie odczytano. Gotowe dane są w **`data/processed/ecg_dataset_v1/`**. Pełna instrukcja interfejsu, działający przykład Python, grupy osób, normalizacja, ograniczenia kanałów i reprodukcja są w **`DATASET_FOR_ANNA.md`**.
+The final `.venv/bin/python -m pytest` run recorded **321 passed, 80 warnings in 34.72s**, with 283 prior tests and 38 new tests. The warnings came from deprecated pandas calls in WFDB. Tests covered counts and percentages, ties, majority/minority cases, zeros, empty inputs, unmapped symbols, determinism, metadata, training selections, weighting, present and absent sampler classes, source indices and integration with recordings 100/101/200.
 
-### Wynik końcowy
+The full 48-record analysis exited with code 0 without calling balancing tools. The audit checked JSON counts and percentages and four CSV row counts (5, 48, 48, 48). Four figures were reviewed. No source signals or earlier artifacts were overwritten. The phase 9 scripts passed compileall. This phase preserved the AAMI map and did not add models, training, splitting, evaluation, augmentation, SMOTE or final export.
 
-- 109452 kompletne segmenty z 48 nagrań i 47 grup osób w obrębie MIT-BIH;
-- logiczne X `[109452, 2, 252]`, float32, amplituda bezwymiarowa; y `[109452]`, int64;
-- klasy N=90594, S=2781, V=7235, F=802, Q=8040, dokładnie zgodne z fazą 9;
-- wszystkie ECG skończone, etykiety 0–4, oryginalne symbole i pozycje ekspertów zachowane;
-- dane nie są zbalansowane ani podzielone na zbiory;
-- 48 NPZ (po jednym na nagranie), dwa JSON i dwa CSV: łącznie 52 pliki, około 186,46 MiB;
-- 3153 nieuderzenia i 42 niepełne okna wykluczone zgodnie z wcześniejszą segmentacją, bez dopisywania brakujących próbek.
 
-Zapis jest shardowany, aby uniknąć łączenia dużych tablic w RAM. Per-beat pola mają tę samą liczbę wierszy; metadane nagrania (np. dwie nazwy kanałów i pięć nazw klas) mają osobne kształty. NPZ można wczytać bez pickle przez `load_record_shard` albo `np.load(..., allow_pickle=False)`. X i y są od razu typami zgodnymi z wejściem NumPy do PyTorch; nie dodano kodu modelu.
+## Phase 10 — final export and transfer of dataset to Annie
 
-### Zweryfikowane grupy osób
+The export was completed and independently read. The finished data are in ** `data/processed/ecg_dataset_v1/` **. The full interface manual, running example Python, groups of people, normalization, channel limitations and reproduction are in ** [`DATASET_FOR_ANNA.md`](../datasets/mit-bih/DATASET_FOR_ANNA.md) **.
 
-Dodano wersjonowalny plik **`metadata/patient_groups.json`** i jego kopię w eksporcie. Źródła: [oficjalny opis PhysioNet](https://physionet.org/content/mitdb/1.0.0/) oraz [opis oryginalny MIT-BIH](https://archive.physionet.org/physiobank/database/html/mitdbdir/intro.htm). Podają 48 nagrań od 47 osób oraz wspólnego pacjenta 201/202.
+### Final result
 
-201 i 202 mają `mitdb_group_201_202`; inne rekordy — odrębne techniczne tokeny grup. To nie wymyślone rzeczywiste ID pacjentów. Odrębność pozostałych grup wynika z dokumentowanej liczby osób i jawnego powtórzenia pary, przy jednym pacjencie na rekord. Plik odróżnia relację bezpośrednio opisaną (`explicit_same_subject_201_202`) od odrębności wywnioskowanej z liczebności (`distinct_by_documented_cardinality`), podaje źródła i ograniczenie do tej bazy. Nie znamy rzeczywistych tożsamości ani powiązań poza MIT-BIH.
+- 109452 complete segments with 48 recordings and 47 groups of people within MIT-BIH;
+- Logical X `[109452, 2, 252]`, float32 and dimensionless. Labels y `[109452]`, int64.
+- Classes N=90594, S=2781, V=7235, F=802, Q=8040, accurately in accordance with phase 9;
+- all ECGs completed, labels 0–4, original symbols and expert positions retained;
+- data are not balanced or broken down by harvest;
+- 48 NPZ (one per recording), two JSONs and two CSVs: a total of 52 files, approximately 186.46 MiB;
+- 3153 failings and 42 incomplete windows excluded according to earlier segmentation, without adding missing samples.
 
-Grupowanie jest gotowe dla Anny; split pozostaje jej zadaniem. Historyczne raporty faz 7–9 prawidłowo opisują wcześniejszy brak mapy. Finalne patient_groups nie są unresolved. Nie tworzymy podziałów pacjentów ani walidacji.
+The recording is hardened to avoid connecting large arrays into RAM. Per-beat fields have the same number of rows; recording metadata (e.g. two channel names and five class names) have separate shapes. NPZ can be loaded without pickle by `load_record_shard` or `np.load(..., allow_pickle=False)`. X and y are immediately types consistent with NumPy's input to PyTorch; no model code has been added.
 
-### Niezmieniony preprocessing i audyt kanałów
+### Verified groups of persons
 
-Eksporter wywołuje istniejące `load_recording` → `segment_recording` (filtracja, Z-score, okna) → `map_segments` → istniejącą analizę opisową → zapis. Nie powielono algorytmów i nie zmieniono domyślnych ustawień. Dokładna konfiguracja przy każdym shardzie zawiera parametry Butterwortha 0,5–45 Hz / rząd 4 / SOS / zero-phase / notch off, Z-score per recording i per channel po filtracji (epsilon 1e-8, mean/std), okno 90+162, politykę brzegową oraz wersję mapy `mitdb-aami-style-v1`.
+Added Versjonal file **`metadata/patient_groups.json`** and its copy in export. Sources: [official description of PhysioNet](https://physionet.org/content/mitdb/1.0.0/) and [original description of MIT-BIH](https://archive.physionet.org/physiobank/database/html/mitdbdir/intro.htm). They give 48 recordings from 47 people and a joint patient of 201/202.
 
-Nie dopasowywano globalnych parametrów do połączonych pacjentów. Per-recording jest procedurą offline, korzystającą z całego nowego nagrania. Strategia global training-only wymaga przyszłego splitu Anny i innego jawnego fit — nie została zastosowana. Reprodukcja nowych pełnych nagrań wymaga tego samego kontekstu filtracji, ustawień i zgodności fs/kanałów. Krótkie okno w czasie rzeczywistym nie jest równoważnym kontekstem; nie wdrażamy modelowej inferencji.
+201 and 202 have `mitdb_group_201_202`; other records — separate technical group tokens. It's not an imaginary actual patient ID. The separation of the other groups is due to the documented number of people and the public repetition of the pair, with one patient per record. The file distinguishes the relationship directly described (`explicit_same_subject_201_202`) from the `distinct_by_documented_cardinality`), it provides sources and limitations to this database. We don't know the real identities or connections outside of MIT-BIH.
 
-Zachowano wszystkie nazwy z nagłówków bez relabelingu: MLII/V1 — 40 nagrań; MLII/V5 — 2; V5/V2 — 2; MLII/V2 — 2; V5/MLII — 1; MLII/V4 — 1. Szczegóły są w `lead_configuration.csv`, JSON i NPZ. Rekord 114 ma odwrócony porządek względem typowego MLII na indeksie 0. Indeksy kanałów nie mają jednolitej semantyki anatomicznej w całej bazie. Decyzja o obsłudze różnic w przyszłym CNN należy do Anny, bez cichego przepinania kanałów przez preprocessing.
+Grouping is ready for Anna; split remains her job. Historical phase reports 7–9 correctly describe earlier lack of map. Final patient_groups are not unresolved. We do not create patient divisions or validation.
 
-### Nowe pliki i odtworzenie
+### Unchanged preprocessing and channel audit
 
-Utworzono `src/prepare_dataset.py`, `tests/test_prepare_dataset.py`, `metadata/patient_groups.json` i `DATASET_FOR_ANNA.md`; uzupełniono ten README. Nie zmieniono wcześniejszych modułów.
+Exporter calls existing `load_recording` → `segment_recording` (filtration, Z-score, windows) → `map_segments` → existing descriptive analysis → recording. No algorithms were duplicated and no default settings were changed. The exact configuration at each shard contains Butterworth parameters 0.5–45 Hz / order 4 / SOS / zero-phase / notch off, Z-score per recording and per channel after filtering (epsilon 1e-8, mean/std), window 90+162, shore policy and map version `mitdb-aami-style-v1`.
+
+Per-recording normalization is offline and uses the complete recording. A global training-only strategy would require an explicit split and separate fitting. It was not used here. New recordings require compatible filtering context, settings, sampling rate and leads. A short real-time window supplies a different context. This phase did not implement model inference.
+
+All names from unrelabelled headers are retained: MLII/V1 — 40 recordings; MLII/V5 — 2; V5/V2 — 2; MLII/V2 — 2; V5/MLII — 1; MLII/V4 — 1. Details are in `lead_configuration.csv`, JSON and NPZ. Record 114 has an inverted order against typical MLII on index 0. Channel indexes do not have uniform anatomic semantics throughout the base. The decision to handle differences in the future CNN belongs to Anna, without the silent overslip of channels by preprocessing.
+
+### New files and reproduction
+
+`src/prepare_dataset.py`, `tests/test_prepare_dataset.py`, `metadata/patient_groups.json` and [`DATASET_FOR_ANNA.md`](../datasets/mit-bih/DATASET_FOR_ANNA.md) have been created; this README has not been modified.
 
 ```bash
 cd ~/Pulpit/ECG-APP
-# Kontrola istniejącego eksportu — nie zapisuje danych:
+# Control of existing exports — does not record data:
 .venv/bin/python -m src.prepare_dataset --verify-only
 
-# Reprodukcja do NOWEGO katalogu:
+# Reproduction for the new catalog:
 .venv/bin/python -m src.prepare_dataset \
   --output-dir data/processed/ecg_dataset_reproduced
 
 .venv/bin/python -m pytest
 ```
 
-Domyślny eksport wymaga pełnych 48 nagrań, zgodnego grupowania i liczebności fazy 9; rozbieżność zatrzymuje go z błędem, bez inventowania lub usuwania segmentów dla dopasowania sum. API pozwala także na jawne małe eksporty kontrolne `record_ids=["100"]` — manifest oznacza wtedy `scope="explicit_subset"` i nie deklaruje zgodności z całą fazą 9.
+The default export requires a full 48 recordings, a consistent grouping and a phase 9 abundance; the discrepancy stops it with an error, without inventing or removing segments for matching the sum. The API also allows outright small control exports `record_ids=["100"]` — the manifesto means then `scope="explicit_subset"` and does not declare compliance with the entire phase 9.
 
-Istniejący katalog wyjściowy, nawet pusty, jest odrzucany. Nie nadpisujemy go i nie usuwamy częściowych plików po awarii: należy je obejrzeć i wskazać nową ścieżkę. `dataset_metadata.json` jest zapisywany jako ostatni, z `status="complete"`. Ścieżki shardów są względne względem folderu eksportu, więc można przenieść go razem z manifestem i metadanymi. Baza ani paczki nie są pobierane podczas eksportu.
+The existing output directory, even empty, is rejected. We do not overwrite it and do not delete partial files after failure: you should view it and indicate a new path. `dataset_metadata.json` is saved as last, with `status="complete"`. Hard track paths are relative to the export folder, so you can move it together with the manifest and metadata. The database or packages are not taken during export.
 
-Manifest zapisuje wersje Python i bibliotek, hashe kodu, plików wyjściowych i **676 plików źródłowych** z całego drzewa bazy (206 to tylko liczba plików bezpośrednio w jej głównym katalogu). Hashowano źródła przed i po przygotowaniu — bez zmiany treści. `verify-only` ponownie sprawdza wszystkie shardy, klasy, grupy, oryginalne adnotacje WFDB, nagłówki i źródłowe hashe. Eksporty i baza pozostają wykluczone z Git; małą mapę pacjentów i dokumentację można wersjonować.
+The manifest records Python and dependency versions, code and output hashes and SHA-256 for **676 source files** across the dataset tree. There are 206 files directly in the main source directory. Sources were hashed before and after export and stayed unchanged. `verify-only` rechecks shards, labels, groups, WFDB annotations, headers and source hashes. Git excludes datasets and exports. The small patient map and documentation are versioned.
 
-### Weryfikacja finalna
+### Final verification
 
-Pełne `.venv/bin/python -m pytest`: **342 passed, 132 warnings in 72.49s** — 321 wcześniejszych i 21 nowych testów. Ostrzeżenia pochodzą z przestarzałego użycia pandas wewnątrz WFDB; nie wystąpiły błędy.
+Full `.venv/bin/python -m pytest`: **342 passed, 132 Warnings in 72.49s** — 321 previous and 21 new tests. Warnings come from outdated use of pandas inside WFDB; no errors occurred.
 
-Testy fazy 10 obejmują dtype i kształty, skończoność wszystkich shardów, wspólną długość pól per beat, wymagane metadane, zachowanie oryginalnych adnotacji i wartości preprocessingu po konwersji float32, poprawne klasy, konfigurację, zgodność liczebności z fazą 9, wspólną grupę 201/202, odczyt oraz wyjątki kanałowe, ochronę przed nadpisaniem, deterministyczne powtórzenie eksportu w tym samym środowisku i niezmienność całej bazy.
+Phase 10 tests include dtypes and shapes, the finiteness of all shards, the common length of fields per beat, the required metadata, the preservation of original annotations and preprocessing values after the float32 conversion, the correct classes, configuration, the compatibility of abundance with phase 9, the common group 201/202, the reading and channel exceptions, the protection against overwriting, the deterministic repetition of exports in the same environment and the invariability of the entire database.
 
-Niezależna kontrola CLI zakończyła się sukcesem: 109452 segmenty / 48 nagrań / 47 grup i zgodne klasy. Działający przykład odczytu dla Anny przetestowano: X dla 100 ma `(2271, 2, 252)` float32, y `(2271,)` int64. Zgodność powtórnego eksportu dotyczy identycznego wejścia i wersji środowiska; nowe wersje bibliotek mogą wprowadzić małe różnice numeryczne. Konwersja float64 → float32 jest świadomym formatem końcowym.
+The independent CLI control was successful: 109452 segments / 48 recordings / 47 groups and compatible classes. The working read example for Anna was tested: X for 100 has `(2271, 2, 252)` float32, y `(2271,)` int64. The compatibility of the re-export concerns the identical entry and version of the environment; new versions of libraries can introduce small numerical differences. The float64 → float32 conversion is a conscious final format.
 
-### Podsumowanie faz 1–10 i granica odpowiedzialności
+### Summary of phases 1-10 and limit of responsibility
 
-| Faza | Ukończony zakres |
-|---|---|
-| 1 | Inspekcja projektu, środowiska i lokalnej bazy |
-| 2 | Odczyt sygnałów i adnotacji WFDB, walidacja danych |
-| 3 | Wykresy kanałów i oryginalnych adnotacji |
-| 4 | Konfigurowalne filtry offline, notch opcjonalny |
-| 5 | Z-score/Min-Max oraz zapis i odtwarzanie parametrów |
-| 6 | Zsynchronizowane porównania etapów i statystyki |
-| 7 | Okna uderzeń według ekspertów z metadanymi i raportem granic |
-| 8 | Jawna mapa AAMI-style i kontrola symboli nieprzyporządkowanych |
-| 9 | Pełna analiza klas i opcjonalne utilities wyłącznie dla treningu |
-| 10 | Zweryfikowane grupy osób, audyt kanałów, pełny eksport i handoff |
+| Phase | Completed scope |
+| --- | --- |
+| 1 | Inspection of the project, environment and local base |
+| 2 | WFDB signal and annotation reading, data validation |
+| 3 | Charts of channels and original annotations |
+| 4 | Configurable offline filtering with optional notch |
+| 5 | Z-score/Min-Max and saving and playing parameters |
+| 6 | Synchronized comparisons of stages and statistics |
+| 7 | Impact windows according to experts with metadata and border report |
+| 8 | Public AAMI-style map and unordered symbol control |
+| 9 | Complete class analysis and optional utilities only for training |
+| 10 | Verified groups of persons, channel audit, full export and handoff |
 
-Zakres Data Engineering & ECG Preprocessing Magdaleny w fazach 1–10 jest ukończony i przetestowany. Pozostają jawne ograniczenia danych: offline/per-recording normalization, różne odprowadzenia, szum i artefakty, możliwe efekty brzegowe, nierównowaga i mała różnorodność niektórych klas, techniczny zakres grupowania osób oraz brak gwarancji klinicznej. Te ograniczenia nie są ukrywane przez eksport. Anna odpowiada dalej za decyzje integracyjne modelu, podział patient-separated, trening, balansowanie tylko treningu, ewaluację i Streamlit. Żadnego z tych komponentów nie implementowano.
+The Data Engineering & ECG Preprocessing range of Magdalene in phases 1–10 is completed and tested. There are public data limitations: offline/per-recording standardization, various discharges, noise and artifacts, possible shore effects, imbalance and a small variety of certain classes, technical range of population groupings, and lack of clinical guarantee. These restrictions are not hidden by export. Anna is further responsible for model integration decisions, patient-separated division, training, balance only training, evaluation and Streamlit. None of these components have been implemented.
 
 
-### Ponowna weryfikacja fazy 10 — zakres MIT-BIH
+### Phase 10 re-verification of MIT-BIH
 
-Istniejący eksport zachowano bez nadpisania. Ponowna weryfikacja potwierdziła 109452 segmenty z 48 nagrań i 47 grup oraz identyczny rozkład klas z fazą 9. Źródłowe hashe wszystkich 676 plików i hashe kodu są zgodne z manifestem. Pełne testy: **342 passed, 132 warnings in 64.10s**; ostrzeżenia pochodzą z pandas wewnątrz WFDB. Przykład ładowania X/y i metadanych wykonano poprawnie.
+The existing export was preserved. Re-verification confirmed 109452 segments from 48 recordings and 47 groups with class counts matching phase 9. The 676 source hashes matched. Following verification, the existing loader and documented data interface remained available. Code hashes also matched the manifest. The historical suite recorded **342 passed, 132 warnings in 64.10s**, with warnings from pandas inside WFDB. The X/y and metadata readback example succeeded.
 
-`DATASET_FOR_ANNA.md` uzupełniono o zakres wyłącznie MIT-BIH heartbeat classification oraz jawne nazwy pól odpowiadające specyfikacji. Eksport nie zawiera PTB-XL ani etykiet klasyfikacji rytmu; przyszłe rozszerzenia wymagają osobnych kontraktów danych i nie zostały zaimplementowane. Nie zmieniono walidowanych konfiguracji. Raport końcowy zapisano w `FINAL_MITBIH_EXPORT_REPORT.md`.
+[`DATASET_FOR_ANNA.md`](../datasets/mit-bih/DATASET_FOR_ANNA.md) is supplemented by the range of MIT-BIH heartbeat classification only and the public field names corresponding to the specification. Export does not contain PTB-XL or rhythm classification labels; future extensions require separate data contracts and have not been implemented. Validated configurations have not been changed. The final report is written in [`FINAL_MITBIH_EXPORT_REPORT.md`](../datasets/mit-bih/FINAL_MITBIH_EXPORT_REPORT.md).
