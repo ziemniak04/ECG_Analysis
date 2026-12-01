@@ -18,65 +18,65 @@ Reguła wyboru jest deterministyczna i służy ilustracji. Pojedynczy przykład 
 
 MIT-BIH 100, oba oryginalne kanały, 10–20 s. Czerwone punkty i symbole wskazują niezmienione pozycje eksperckich adnotacji. Raw i filtered mają wspólne granice amplitudy w mV; Z-score jest bezwymiarowy, liczony na całym nagraniu przed wyborem fragmentu.
 
-![Rysunek 1: mit_stages](results/preprocessing/final_visual_validation/mitbih_100_stages.png)
+![Rysunek 1: mit_stages](../../results/preprocessing/final_visual_validation/mitbih_100_stages.png)
 
-[Wektorowy PDF](results/preprocessing/final_visual_validation/mitbih_100_stages.pdf)
+[Wektorowy PDF](../../results/preprocessing/final_visual_validation/mitbih_100_stages.pdf)
 
 ### Rysunek 2
 
 MIT-BIH 200, oba oryginalne kanały, 10–20 s. Czerwone punkty i symbole wskazują niezmienione pozycje eksperckich adnotacji. Raw i filtered mają wspólne granice amplitudy w mV; Z-score jest bezwymiarowy, liczony na całym nagraniu przed wyborem fragmentu.
 
-![Rysunek 2: mit_stages](results/preprocessing/final_visual_validation/mitbih_200_stages.png)
+![Rysunek 2: mit_stages](../../results/preprocessing/final_visual_validation/mitbih_200_stages.png)
 
-[Wektorowy PDF](results/preprocessing/final_visual_validation/mitbih_200_stages.pdf)
+[Wektorowy PDF](../../results/preprocessing/final_visual_validation/mitbih_200_stages.pdf)
 
 ### Rysunek 3
 
 Po jednym rzeczywistym wyeksportowanym uderzeniu N/S/V/F/Q, oba kanały w oryginalnej kolejności. Linia t=0 oznacza pozycję adnotacji, nie automatycznie wyznaczony nowy R-peak. Q pokazuje konkretny zachowany symbol, nie całą heterogeniczną klasę. Okna [p−90,p+162) mają 252 próbki przy 360 Hz.
 
-![Rysunek 3: mit_beats](results/preprocessing/final_visual_validation/mitbih_aami_heartbeat_examples.png)
+![Rysunek 3: mit_beats](../../results/preprocessing/final_visual_validation/mitbih_aami_heartbeat_examples.png)
 
-[Wektorowy PDF](results/preprocessing/final_visual_validation/mitbih_aami_heartbeat_examples.pdf)
+[Wektorowy PDF](../../results/preprocessing/final_visual_validation/mitbih_aami_heartbeat_examples.pdf)
 
 ### Rysunek 4
 
 PTB-XL ecg_id=1, SR (Sinus rhythm), odprowadzenia II/V1/V5. Etykieta wynika z jedynego kodu rytmu spośród wszystkich 12, nie z oceny wykresu. Całe 10 s, filtrowanie 0,5–45 Hz bez notch i Z-score per rekord/per lead; wynik identyczny z gotowym eksportem.
 
-![Rysunek 4: ptb_stages](results/preprocessing/final_visual_validation/ptbxl_SR_00001_stages.png)
+![Rysunek 4: ptb_stages](../../results/preprocessing/final_visual_validation/ptbxl_SR_00001_stages.png)
 
-[Wektorowy PDF](results/preprocessing/final_visual_validation/ptbxl_SR_00001_stages.pdf)
+[Wektorowy PDF](../../results/preprocessing/final_visual_validation/ptbxl_SR_00001_stages.pdf)
 
 ### Rysunek 5
 
 PTB-XL ecg_id=152, AFIB (Atrial fibrillation), odprowadzenia II/V1/V5. Etykieta wynika z jedynego kodu rytmu spośród wszystkich 12, nie z oceny wykresu. Całe 10 s, filtrowanie 0,5–45 Hz bez notch i Z-score per rekord/per lead; wynik identyczny z gotowym eksportem.
 
-![Rysunek 5: ptb_stages](results/preprocessing/final_visual_validation/ptbxl_AFIB_00152_stages.png)
+![Rysunek 5: ptb_stages](../../results/preprocessing/final_visual_validation/ptbxl_AFIB_00152_stages.png)
 
-[Wektorowy PDF](results/preprocessing/final_visual_validation/ptbxl_AFIB_00152_stages.pdf)
+[Wektorowy PDF](../../results/preprocessing/final_visual_validation/ptbxl_AFIB_00152_stages.pdf)
 
 ### Rysunek 6
 
 PTB-XL ecg_id=103, STACH (Sinus tachycardia), odprowadzenia II/V1/V5. Etykieta wynika z jedynego kodu rytmu spośród wszystkich 12, nie z oceny wykresu. Całe 10 s, filtrowanie 0,5–45 Hz bez notch i Z-score per rekord/per lead; wynik identyczny z gotowym eksportem.
 
-![Rysunek 6: ptb_stages](results/preprocessing/final_visual_validation/ptbxl_STACH_00103_stages.png)
+![Rysunek 6: ptb_stages](../../results/preprocessing/final_visual_validation/ptbxl_STACH_00103_stages.png)
 
-[Wektorowy PDF](results/preprocessing/final_visual_validation/ptbxl_STACH_00103_stages.pdf)
+[Wektorowy PDF](../../results/preprocessing/final_visual_validation/ptbxl_STACH_00103_stages.pdf)
 
 ### Rysunek 7
 
 PTB-XL ecg_id=2, SBRAD (Sinus bradycardia), odprowadzenia II/V1/V5. Etykieta wynika z jedynego kodu rytmu spośród wszystkich 12, nie z oceny wykresu. Całe 10 s, filtrowanie 0,5–45 Hz bez notch i Z-score per rekord/per lead; wynik identyczny z gotowym eksportem.
 
-![Rysunek 7: ptb_stages](results/preprocessing/final_visual_validation/ptbxl_SBRAD_00002_stages.png)
+![Rysunek 7: ptb_stages](../../results/preprocessing/final_visual_validation/ptbxl_SBRAD_00002_stages.png)
 
-[Wektorowy PDF](results/preprocessing/final_visual_validation/ptbxl_SBRAD_00002_stages.pdf)
+[Wektorowy PDF](../../results/preprocessing/final_visual_validation/ptbxl_SBRAD_00002_stages.pdf)
 
 ### Rysunek 8
 
 Cztery etykiety rytmu PTB-XL, po jednym rzeczywistym 10-sekundowym rekordzie, odprowadzenia II i V1. Wykresy pokazują dokładne tablice gotowego eksportu po filtracji i Z-score. Nie jest to diagnoza, estymacja jakości klasyfikacji ani dowód reprezentatywności populacji.
 
-![Rysunek 8: ptb_overview](results/preprocessing/final_visual_validation/ptbxl_four_rhythm_examples.png)
+![Rysunek 8: ptb_overview](../../results/preprocessing/final_visual_validation/ptbxl_four_rhythm_examples.png)
 
-[Wektorowy PDF](results/preprocessing/final_visual_validation/ptbxl_four_rhythm_examples.pdf)
+[Wektorowy PDF](../../results/preprocessing/final_visual_validation/ptbxl_four_rhythm_examples.pdf)
 
 ## Wizualna walidacja i ograniczenia
 
