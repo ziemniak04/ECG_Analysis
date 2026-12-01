@@ -130,3 +130,46 @@ denominator. The matched fraction measures peak alignment. The scored
 fraction measures inclusion in the binary matrix. The unscored fraction
 includes missed beats and all matched exclusions. Coverage below 80% displays
 a warning alongside the conditional binary metrics.
+
+## PTB-XL rhythm evaluation
+
+Select a local PTB-XL example and expand **False Alarm Analysis**. The panel
+uses the existing prediction after the model's decision thresholds for one
+complete 1,000-sample, 12-lead window at 100 Hz. It shows the reference rhythm,
+predicted rhythm, exact class agreement and a single binary outcome. SR is
+non-alert. AFIB, STACH and SBRAD are alert rhythms. An AFIB recording predicted
+as STACH is a binary TP and an incorrect exact rhythm classification.
+
+References use the original PTB-XL SCP statements and the same exclusive
+four-class cohort as the model. The panel checks the metadata hashes against
+the complete export manifest, verifies the WFDB header and data hashes, and
+requires exact equality between the decoded signal and the analyzed signal in
+standard lead order. Missing, multiple or unsupported rhythm statements,
+ordinary uploads and unverified signals receive an informational message.
+Folds 1–8 are training, fold 9 is validation and fold 10 is blocked in this
+panel. The existing viewer computes its prediction before calling the panel,
+so use only verified fold 1–9 examples during development.
+
+For local examples, use individual links for both the original .hea and .dat
+files under `data/ptbxl/records100/<group>/`, preserving their relative paths
+from `filename_lr`. Before linking, confirm the record's fold and exclusive
+rhythm against the original CSVs and verify both source hashes from the
+complete manifest. Keep this directory local and ignored by Git. The panel
+finds the complete manifest under `processed/ptbxl_rhythm_v1/runs/` in the
+checkout's data directory or alongside the resolved source waveform directory.
+The following verified examples cover one record per class in each split:
+
+| Split | SR | AFIB | STACH | SBRAD |
+| --- | --- | --- | --- | --- |
+| Training | 00001_lr | 00282_lr | 00103_lr | 00002_lr |
+| Validation | 00008_lr | 00152_lr | 00849_lr | 00069_lr |
+
+The panel displays individual outcomes. For a group of distinct recordings
+from one development split, `aggregate_rhythms()` summarizes previously
+computed outcomes with TP, FP, TN, FN, precision, recall, specificity, FPR,
+FDR, exact match count and false positives by predicted rhythm. Undefined
+ratios are returned as `None`. Group size and selection matter. The local
+examples are for checking behavior and do not estimate population
+performance. Training scores are in-sample, and validation scores are
+development results. The unit is a single isolated ECG recording. It cannot
+establish an hourly false alarm rate or the number of clinical alarm events.

@@ -1,4 +1,4 @@
-"""Streamlit display for reference-based ECG beat evaluation."""
+"""Streamlit display for reference-based ECG beat and rhythm evaluation."""
 
 import csv
 import json
@@ -21,6 +21,7 @@ from src.false_alarm_analysis import (
 from src.data_loader import locate_data_dir
 from src.ml import data as ml_data
 from src.prepare_dataset import sha256_file
+from src.ptbxl_false_alarm_analysis import evaluate_recording, load_reference_index
 from src.visualization import BEAT_SYMBOLS
 
 NO_REFERENCE = "False indications cannot be verified without matching expert annotations."
@@ -421,9 +422,75 @@ def _render_current(result, split, source):
     )
 
 
+@st.cache_data(max_entries=4, show_spinner=False)
+def _ptbxl_reference_index(database_key, statements_key, manifest_key):
+    return load_reference_index(Path(database_key[0]).parent, manifest_key[0])
+
+
+@st.cache_data(max_entries=8, show_spinner=False)
+def _ptbxl_manifest_is_complete(manifest_key):
+    return json.loads(Path(manifest_key[0]).read_text(encoding="utf-8")).get("status") == "complete"
+
+
+def _ptbxl_manifest(root, header):
+    # Individual waveform symlinks may point into the original download tree.
+    source = header.resolve()
+    waveform_root = root / "data/ptbxl"
+    data_roots = [root / "data"]
+    relative = header.relative_to(waveform_root)
+    if len(relative.parts) == 3 and source.parts[-3:] == relative.parts:
+        data_roots.append(source.parents[3])
+    for data_root in dict.fromkeys(data_roots):
+        runs = data_root / "processed/ptbxl_rhythm_v1/runs"
+        for manifest in sorted(runs.glob("*/PTBXL_DOWNLOAD_MANIFEST.json")):
+            if _ptbxl_manifest_is_complete(_file_key(manifest)):
+                return manifest
+    raise ValueError("The complete PTB-XL export manifest is unavailable.")
+
+
+def _render_ptbxl(analysis, local_record_path):
+    st.markdown(
+        "**PTB-XL rhythm evaluation**\n\n"
+        "Each verified 10-second recording contributes one outcome. SR is non-alert. "
+        "AFIB, STACH and SBRAD are alert rhythms. Results are for model validation and research. "
+        "An alert indication is a recording-level result."
+    )
+    if local_record_path is None:
+        st.info("A verified local PTB-XL reference is required. Uploads are shown without false-positive or false-negative claims.")
+        return
+    root = ml_data.ROOT
+    waveform_root = root / "data/ptbxl"
+    header = Path(local_record_path).absolute()
+    try:
+        metadata_dir = waveform_root / "metadata"
+        metadata, references = _ptbxl_reference_index(
+            _file_key(metadata_dir / "ptbxl_database.csv"),
+            _file_key(metadata_dir / "scp_statements.csv"),
+            _file_key(_ptbxl_manifest(root, header)),
+        )
+        outcome = evaluate_recording(analysis, header, waveform_root, metadata, references)
+    except REFERENCE_ERRORS as exc:
+        st.info(str(exc) if isinstance(exc, ValueError) else "The PTB-XL reference could not be verified.")
+        return
+    explanation = {
+        "TP": "The reference and prediction are both alert rhythms.",
+        "FP": "The reference is SR and the prediction is an alert rhythm.",
+        "TN": "The reference and prediction are both SR.",
+        "FN": "The reference is an alert rhythm and the prediction is SR.",
+    }[outcome.binary_outcome]
+    st.caption(f"PTB-XL {outcome.ecg_id:05d} · {SPLIT_LABELS[outcome.split]} · 10 seconds")
+    st.write(f"Reference rhythm: **{outcome.reference}** · Model prediction: **{outcome.prediction}**")
+    exact = "Correct" if outcome.exact_match else "Incorrect"
+    st.write(f"Exact rhythm classification: **{exact}**")
+    st.write(f"Binary outcome: **{outcome.binary_outcome}**. {explanation}")
+
+
 def render_false_alarm_panel(*, analysis, model_name, local_record_path=None, uploaded_record=None):
     """Display reference-based scores from the existing Streamlit analysis."""
     with st.expander("False Alarm Analysis", expanded=False):
+        if analysis["task"] == "rhythm" and model_name == "ptbxl":
+            _render_ptbxl(analysis, local_record_path)
+            return
         st.markdown(
             "**Methodology and limitations**\n\n"
             "False Alarm Analysis evaluates model predictions against reference ECG annotations "
