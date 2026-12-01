@@ -14,6 +14,7 @@ import wfdb
 
 from src.ml import data as ml_data
 from src.ml import inference
+from src.ptbxl_rhythm import LoadedRhythmRecord
 
 streamlit_testing = pytest.importorskip("streamlit.testing.v1")
 from src import false_alarm_panel
@@ -336,3 +337,72 @@ def test_upload_fails_closed_when_test_waveforms_are_unavailable(tmp_path):
               "signal": np.random.default_rng(4).normal(size=(3600, 2))}
     with pytest.raises(ValueError, match="Missing original"):
         false_alarm_panel._identify_upload(upload, tmp_path, {}, {})
+
+
+def test_ptbxl_panel_reuses_existing_rhythm_prediction(tmp_path, monkeypatch):
+    false_alarm_panel.st.cache_data.clear()
+    root = tmp_path / "data/ptbxl"
+    header = root / "records100/00000/00001_lr.hea"
+    header.parent.mkdir(parents=True)
+    header.touch()
+    metadata_dir = root / "metadata"
+    metadata_dir.mkdir()
+    for name in ("ptbxl_database.csv", "scp_statements.csv"):
+        (metadata_dir / name).touch()
+    manifest = tmp_path / "data/processed/ptbxl_rhythm_v1/runs/complete/PTBXL_DOWNLOAD_MANIFEST.json"
+    manifest.parent.mkdir(parents=True)
+    manifest.write_text('{"status":"complete"}')
+    signal = np.zeros((1000, 12))
+    hashes = {"00001_lr.hea": "header", "00001_lr.dat": "data"}
+    metadata = object()
+    monkeypatch.setattr(ml_data, "ROOT", tmp_path)
+    monkeypatch.setattr(inference, "list_models", lambda: {"ptbxl": 12})
+    monkeypatch.setattr(inference, "load_model", lambda _: SimpleNamespace(epoch=7, n_extra=0))
+    monkeypatch.setattr(inference, "read_wfdb_path", lambda _: {
+        "signal": signal, "fs": 100, "names": inference.PTBXL_LEADS, "source": "00001_lr",
+    })
+    prepare = Mock(return_value=(signal, signal))
+    predict = Mock(return_value={
+        "starts": np.array([0]), "pred": np.array([2]), "unused_samples": 0,
+        "proba": np.array([[0.7, 0.1, 0.15, 0.05]]), "mean_proba": np.array([0.7, 0.1, 0.15, 0.05]),
+    })
+    monkeypatch.setattr(inference, "prepare", prepare)
+    monkeypatch.setattr(inference, "classify_rhythm", predict)
+    monkeypatch.setattr(false_alarm_panel, "_ptbxl_reference_index", lambda *_: (
+        metadata, {"records100/00000/00001_lr.hea": (
+            {"ecg_id": 1, "strat_fold": 9, "proposed_label": "AFIB"}, {"source_hashes": hashes},
+        )},
+    ))
+    from src import ptbxl_false_alarm_analysis
+    monkeypatch.setattr(ptbxl_false_alarm_analysis, "load_rhythm_record",
+                        lambda *_: LoadedRhythmRecord({}, signal, inference.PTBXL_LEADS, 100, hashes))
+
+    app = streamlit_testing.AppTest.from_file(str(APP)).run()
+    next(widget for widget in app.radio if widget.label == "Source").set_value("Local record")
+    app.run()
+    assert not app.exception
+    assert not app.error
+    panel = next(element for element in app.expander if element.label == "False Alarm Analysis")
+    assert not panel.proto.expanded
+    content = [item.value for item in panel.markdown]
+    assert "Reference rhythm: **AFIB** · Model prediction: **STACH**" in content
+    assert "Exact rhythm classification: **Incorrect**" in content
+    assert any("Binary outcome: **TP**" in value for value in content)
+    assert not panel.metric
+    assert not panel.get("table")
+    assert next(metric for metric in app.metric if metric.label == "Most likely rhythm").value == "SR"
+    app.run()
+    assert not app.exception
+    predict.assert_called_once()
+    prepare.assert_called_once()
+
+
+def test_ptbxl_upload_without_verified_reference_shows_no_outcome():
+    app = streamlit_testing.AppTest.from_string("""
+from src.false_alarm_panel import render_false_alarm_panel
+
+render_false_alarm_panel(analysis={"task": "rhythm"}, model_name="ptbxl")
+""").run()
+    assert not app.exception
+    assert "A verified local PTB-XL reference is required" in app.info[0].value
+    assert not any("Binary outcome" in element.value for element in app.markdown)
