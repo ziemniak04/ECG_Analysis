@@ -1,5 +1,7 @@
 # Plan fazy 13 — odrębny dataset rytmu PTB-XL
 
+> **Historical phase document.** See the [final ECG data validation report](../../preprocessing/FINAL_ECG_DATA_VALIDATION_REPORT.md) for the completed export.
+
 To plan po audycie metadanych, nie wykonany waveform preprocessing. Nie pobrano sygnałów, nie przygotowano splitów i nie rozpoczęto treningu. Faza 13 wymaga osobnego polecenia użytkowniczki.
 
 ## Cel i rekomendowana reprezentacja

@@ -1,5 +1,7 @@
 # Propozycja etykiet rytmu PTB-XL po audycie rzeczywistych metadanych
 
+> **Historical phase document.** See the [final ECG data validation report](../../preprocessing/FINAL_ECG_DATA_VALIDATION_REPORT.md) for the completed export.
+
 ## Rekomendowany cel początkowy
 
 Dla wykonalnego projektu uczelnianego proponuję cztery nazwane etykiety rekordu:

@@ -1,5 +1,7 @@
 # Phase 13 — adapter PTB-XL i mały pilot
 
+> **Historical phase document.** See the [final ECG data validation report](../../preprocessing/FINAL_ECG_DATA_VALIDATION_REPORT.md) for the completed export.
+
 Status: **adapter zaimplementowany; pilot na rzeczywistych sygnałach zablokowany przez DNS**.
 Próby pobrania z oficjalnego PhysioNet zakończyły się `Name or service not known`.
 Wybrano 8 zapisów na podstawie rzeczywistych metadanych: pobrano 0 kompletnych zapisów (0 plików), odczytano 0, przetworzono 0, wygenerowano 0 wykresów rzeczywistych EKG. Nie istnieją jeszcze pilotowe tablice NPZ. Katalog `data/processed/ptbxl_rhythm_pilot/` zawiera manifest nieudanej próby, a nie gotowy zbiór danych.

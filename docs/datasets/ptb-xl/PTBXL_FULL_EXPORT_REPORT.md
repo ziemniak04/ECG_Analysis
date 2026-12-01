@@ -1,4 +1,6 @@
-# Phase 14 — checkpoint B: wykonanie zatwierdzone, eksport niepełny
+# Phase 14: historical PTB-XL export checkpoints
+
+> **Historical status.** Checkpoint B exported 3 verified recordings before a DNS error. The later complete run exported 19,605 recordings. For the completed cohort and verification, see the [final ECG data validation report](../../preprocessing/FINAL_ECG_DATA_VALIDATION_REPORT.md) and the [final dataset handoff](../mit-bih/ECG_DATA_HANDOFF_FOR_ANNA.md).
 
 **Aktualny stan: przerwanie pobierania przez DNS; pełny dataset nie jest gotowy dla Anny.** Zgoda na checkpoint B została udzielona. Uruchomiono rzeczywisty downloader S3; trzy kolejne próby pobrania `records100/00000/00004_lr.hea` zakończyły się `URLError: [Errno -2] Name or service not known`. Dodatkowa próba curl zgłosiła `Could not resolve host: physionet-open.s3.amazonaws.com`. Nie jest to dowód braku pliku na serwerze ani uszkodzenia ECG.
 

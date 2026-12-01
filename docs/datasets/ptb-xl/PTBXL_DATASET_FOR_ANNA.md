@@ -1,4 +1,6 @@
-# Aktualizacja checkpoint B — dataset jeszcze niekompletny
+# PTB-XL dataset handoff and historical checkpoint
+
+> **Historical status.** Checkpoint B exported 3 verified recordings before a DNS error. The later complete run exported 19,605 recordings. For the completed cohort and verification, see the [final ECG data validation report](../../preprocessing/FINAL_ECG_DATA_VALIDATION_REPORT.md) and the [final dataset handoff](../mit-bih/ECG_DATA_HANDOFF_FOR_ANNA.md).
 
 **Pełny zbiór nie jest jeszcze gotowy do pracy Anny.** Zatwierdzone pobieranie zostało przerwane przez błąd DNS S3. W `data/processed/ptbxl_rhythm_v1/recordings/` są obecnie trzy rzeczywiste, zweryfikowane NPZ: ECG 1, 2 i 3. Częściowe liczby: SR=2, AFIB=0, STACH=0, SBRAD=1; 3 pacjentów. Nie traktować tej części jako docelowej kohorty ani próbki do projektowania splitów.
 

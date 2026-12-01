@@ -1,5 +1,7 @@
 # PTB-XL metadata audit — faza 12
 
+> **Historical phase document.** See the [final ECG data validation report](../../preprocessing/FINAL_ECG_DATA_VALIDATION_REPORT.md) for the completed export.
+
 Przeanalizowano rzeczywiste lokalne pliki `data/ptbxl/metadata/ptbxl_database.csv` oraz `scp_statements.csv`, a nie dane symulowane ani web-preview. Wykryto **21799 rekordów, 18869 różnych patient_id i 71 definicji SCP**, w tym **12 kodów oznaczonych rhythm=1**. Liczebności i schemat odpowiadają [oficjalnej wersji PTB-XL 1.0.3](https://physionet.org/content/ptb-xl/1.0.3/); definicje porównano z [oficjalnym słownikiem](https://physionet.org/content/ptb-xl/1.0.3/scp_statements.csv). Przeanalizowano wyłącznie metadane, bez odczytu/pobierania ECG waveformów, przygotowania splitów lub modeli.
 
 ## Pochodzenie, kompletność i ochrona pracy
