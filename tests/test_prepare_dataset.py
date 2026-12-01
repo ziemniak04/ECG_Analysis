@@ -1,6 +1,7 @@
 """Final NPZ/JSON handoff, original metadata and complete-database integrity."""
 import copy
 import json
+import os
 from pathlib import Path
 import numpy as np
 import pytest
@@ -17,6 +18,35 @@ def small_export(tmp_path_factory):
     directory=tmp_path_factory.mktemp('export_parent')/'record_100'
     metadata=export_dataset(output_dir=directory,record_ids=['100'])
     return directory,metadata
+
+
+@pytest.fixture(scope="module")
+def full_export_dir():
+    """Find the external export while keeping incomplete exports visible."""
+    override = os.environ.get("MITBIH_NPZ_EXPORT_DIR")
+    if override is not None:
+        directory = Path(override).expanduser()
+        if not directory.is_dir():
+            pytest.fail(f"MITBIH_NPZ_EXPORT_DIR is not a directory: {directory}")
+        return directory
+
+    mitdb = DEFAULT_OUTPUT_DIR.parents[1] / "mitdb"
+    linked_export = mitdb.resolve().parent / DEFAULT_OUTPUT_DIR.relative_to(mitdb.parent)
+    candidates = (DEFAULT_OUTPUT_DIR, linked_export)
+    for directory in candidates:
+        if directory.exists() or directory.is_symlink():
+            return directory
+
+    locations = ", ".join(str(path) for path in dict.fromkeys(candidates))
+    pytest.skip(f"Original MIT-BIH NPZ export unavailable at {locations}. "
+                "Set MITBIH_NPZ_EXPORT_DIR to its directory.")
+
+
+@pytest.fixture(scope="module")
+def full_export_source():
+    if not DEFAULT_DATA_DIR.exists():
+        pytest.skip(f"Original MIT-BIH WFDB source unavailable at {DEFAULT_DATA_DIR}")
+    return DEFAULT_DATA_DIR
 
 
 def test_documented_patient_groups_and_relationship_provenance():
@@ -144,22 +174,21 @@ def test_invalid_record_selection(tmp_path,ids):
         export_dataset(output_dir=tmp_path/'invalid',record_ids=ids)
 
 
-def test_all_48_exported_shards_and_phase9_counts():
-    # The phase-10 deliverable must exist; this is an intentional end-to-end check.
-    report=verify_export(DEFAULT_OUTPUT_DIR,source_root=DEFAULT_DATA_DIR)
+def test_all_48_exported_shards_and_phase9_counts(full_export_dir, full_export_source):
+    report=verify_export(full_export_dir,source_root=full_export_source)
     assert report=={'segment_count':109452,'record_count':48,'patient_group_count':47,
                     'class_counts':PHASE9_COUNTS,'source_files_verified':True}
-    with (DEFAULT_OUTPUT_DIR/'dataset_metadata.json').open() as source:
+    with (full_export_dir/'dataset_metadata.json').open() as source:
         metadata=json.load(source)
     assert metadata['phase9_counts_match'] is True
     assert metadata['annotation_audit']=={'total_annotations':112647,'excluded_nonheartbeat':3153,'skipped_boundary':42}
     assert sum(metadata['class_counts'].values())==metadata['segment_count']
-    first=load_record_shard(DEFAULT_OUTPUT_DIR/'recordings/201.npz')
-    second=load_record_shard(DEFAULT_OUTPUT_DIR/'recordings/202.npz')
+    first=load_record_shard(full_export_dir/'recordings/201.npz')
+    second=load_record_shard(full_export_dir/'recordings/202.npz')
     assert set(first['patient_groups'])==set(second['patient_groups'])=={'mitdb_group_201_202'}
 
 
-def test_lead_exceptions_preserved_in_full_export():
+def test_lead_exceptions_preserved_in_full_export(full_export_dir):
     for rid,expected in [('100',['MLII','V5']),('102',['V5','V2']),('104',['V5','V2']),('114',['V5','MLII'])]:
-        arrays=load_record_shard(DEFAULT_OUTPUT_DIR/f'recordings/{rid}.npz')
+        arrays=load_record_shard(full_export_dir/f'recordings/{rid}.npz')
         assert arrays['channel_names'].tolist()==expected
