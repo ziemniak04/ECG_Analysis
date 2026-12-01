@@ -1,0 +1,1770 @@
+{
+  "split": "val",
+  "split_source": "verified_npz_export",
+  "record_ids": [
+    "102",
+    "116",
+    "118",
+    "203",
+    "208",
+    "214",
+    "230"
+  ],
+  "tolerance_ms": 150,
+  "sampling_frequency_hz": 360,
+  "tolerance_samples": 54,
+  "detector": "Existing MIT-BIH XQRS pipeline on the first channel.",
+  "definitions": {
+    "alert_classes": [
+      "F",
+      "S",
+      "V"
+    ],
+    "non_alert_class": "N",
+    "binary_population": "Matched pairs with mapped, non-Q truth and prediction only.",
+    "matching": "One-to-one, maximum cardinality then minimum total sample distance.",
+    "fp_per_hour": "Matched N-to-alert indications divided by full recording hours.",
+    "end_to_end_alert_recall": "Matched alert-to-alert pairs divided by all reference alert beats.",
+    "undefined_rate": "null"
+  },
+  "models": {
+    "mitbih": {
+      "epoch": 9,
+      "thresholds": {
+        "N": 0.4749999940395355,
+        "S": 0.75,
+        "V": 0.699999988079071,
+        "F": 0.3499999940395355,
+        "Q": 0.75
+      },
+      "aggregate": {
+        "duration_seconds": 12638.88888888889,
+        "counts": {
+          "tp": 1575,
+          "fp": 1037,
+          "tn": 11818,
+          "fn": 449,
+          "excluded_q_pairs": 2119,
+          "excluded_unmapped_pairs": 0,
+          "excluded_no_prediction_pairs": 5,
+          "detected_beats": 17028,
+          "classified_beats": 17021,
+          "unclassified_detections": 7,
+          "reference_beats": 17330,
+          "matched_beats": 17003,
+          "missed_beats": 327,
+          "extra_peaks": 25,
+          "reference_alert_beats": 2298,
+          "missed_abnormal_beats": 271,
+          "unmatched_alert_indications": 7,
+          "predicted_q": 2109,
+          "reference_q": 2092,
+          "fp_s": 225,
+          "fp_v": 320,
+          "fp_f": 492,
+          "scored_pairs": 14879
+        },
+        "metrics": {
+          "precision": 0.6029862174578867,
+          "recall": 0.7781620553359684,
+          "specificity": 0.9193309996110463,
+          "fpr": 0.08066900038895372,
+          "fdr": 0.39701378254211334,
+          "false_positive_indications_per_hour": 295.37406593406587,
+          "end_to_end_alert_recall": 0.685378590078329
+        },
+        "matched_confusion": {
+          "N": {
+            "N": 11818,
+            "S": 225,
+            "V": 320,
+            "F": 492,
+            "Q": 29,
+            "UNMAPPED": 0,
+            "NO_PREDICTION": 4
+          },
+          "S": {
+            "N": 95,
+            "S": 0,
+            "V": 5,
+            "F": 1,
+            "Q": 0,
+            "UNMAPPED": 0,
+            "NO_PREDICTION": 0
+          },
+          "V": {
+            "N": 167,
+            "S": 5,
+            "V": 1370,
+            "F": 9,
+            "Q": 2,
+            "UNMAPPED": 0,
+            "NO_PREDICTION": 0
+          },
+          "F": {
+            "N": 187,
+            "S": 0,
+            "V": 29,
+            "F": 156,
+            "Q": 0,
+            "UNMAPPED": 0,
+            "NO_PREDICTION": 1
+          },
+          "Q": {
+            "N": 8,
+            "S": 0,
+            "V": 1,
+            "F": 0,
+            "Q": 2078,
+            "UNMAPPED": 0,
+            "NO_PREDICTION": 1
+          },
+          "UNMAPPED": {
+            "N": 0,
+            "S": 0,
+            "V": 0,
+            "F": 0,
+            "Q": 0,
+            "UNMAPPED": 0,
+            "NO_PREDICTION": 0
+          }
+        },
+        "missed_by_class": {
+          "N": 52,
+          "V": 269,
+          "Q": 4,
+          "F": 2
+        },
+        "extra_by_predicted_class": {
+          "V": 7,
+          "N": 17,
+          "NO_PREDICTION": 1
+        },
+        "ignored_nonbeat_symbols": {
+          "+": 337,
+          "~": 107,
+          "x": 10,
+          "|": 40,
+          "\"": 1
+        },
+        "unmapped_beat_symbols": {}
+      }
+    },
+    "mitbih_rr": {
+      "epoch": 7,
+      "thresholds": {
+        "N": 0.3499999940395355,
+        "S": 0.4000000059604645,
+        "V": 0.75,
+        "F": 0.3499999940395355,
+        "Q": 0.699999988079071
+      },
+      "aggregate": {
+        "duration_seconds": 12638.88888888889,
+        "counts": {
+          "tp": 1635,
+          "fp": 927,
+          "tn": 11690,
+          "fn": 331,
+          "excluded_q_pairs": 2415,
+          "excluded_unmapped_pairs": 0,
+          "excluded_no_prediction_pairs": 5,
+          "detected_beats": 17028,
+          "classified_beats": 17021,
+          "unclassified_detections": 7,
+          "reference_beats": 17330,
+          "matched_beats": 17003,
+          "missed_beats": 327,
+          "extra_peaks": 25,
+          "reference_alert_beats": 2298,
+          "missed_abnormal_beats": 271,
+          "unmatched_alert_indications": 15,
+          "predicted_q": 2287,
+          "reference_q": 2092,
+          "fp_s": 225,
+          "fp_v": 332,
+          "fp_f": 370,
+          "scored_pairs": 14583
+        },
+        "metrics": {
+          "precision": 0.6381733021077284,
+          "recall": 0.8316378433367243,
+          "specificity": 0.9265277007212491,
+          "fpr": 0.07347229927875089,
+          "fdr": 0.3618266978922717,
+          "false_positive_indications_per_hour": 264.04219780219773,
+          "end_to_end_alert_recall": 0.7114882506527415
+        },
+        "matched_confusion": {
+          "N": {
+            "N": 11690,
+            "S": 225,
+            "V": 332,
+            "F": 370,
+            "Q": 267,
+            "UNMAPPED": 0,
+            "NO_PREDICTION": 4
+          },
+          "S": {
+            "N": 97,
+            "S": 3,
+            "V": 1,
+            "F": 0,
+            "Q": 0,
+            "UNMAPPED": 0,
+            "NO_PREDICTION": 0
+          },
+          "V": {
+            "N": 42,
+            "S": 36,
+            "V": 1404,
+            "F": 11,
+            "Q": 60,
+            "UNMAPPED": 0,
+            "NO_PREDICTION": 0
+          },
+          "F": {
+            "N": 192,
+            "S": 2,
+            "V": 70,
+            "F": 108,
+            "Q": 0,
+            "UNMAPPED": 0,
+            "NO_PREDICTION": 1
+          },
+          "Q": {
+            "N": 124,
+            "S": 0,
+            "V": 3,
+            "F": 0,
+            "Q": 1960,
+            "UNMAPPED": 0,
+            "NO_PREDICTION": 1
+          },
+          "UNMAPPED": {
+            "N": 0,
+            "S": 0,
+            "V": 0,
+            "F": 0,
+            "Q": 0,
+            "UNMAPPED": 0,
+            "NO_PREDICTION": 0
+          }
+        },
+        "missed_by_class": {
+          "N": 52,
+          "V": 269,
+          "Q": 4,
+          "F": 2
+        },
+        "extra_by_predicted_class": {
+          "V": 7,
+          "N": 9,
+          "S": 8,
+          "NO_PREDICTION": 1
+        },
+        "ignored_nonbeat_symbols": {
+          "+": 337,
+          "~": 107,
+          "x": 10,
+          "|": 40,
+          "\"": 1
+        },
+        "unmapped_beat_symbols": {}
+      }
+    }
+  },
+  "recordings": [
+    {
+      "record_id": "102",
+      "model": "mitbih",
+      "duration_seconds": 1805.5555555555557,
+      "counts": {
+        "tp": 4,
+        "fp": 7,
+        "tn": 92,
+        "fn": 0,
+        "excluded_q_pairs": 2084,
+        "excluded_unmapped_pairs": 0,
+        "excluded_no_prediction_pairs": 0,
+        "detected_beats": 2187,
+        "classified_beats": 2186,
+        "unclassified_detections": 1,
+        "reference_beats": 2187,
+        "matched_beats": 2187,
+        "missed_beats": 0,
+        "extra_peaks": 0,
+        "reference_alert_beats": 4,
+        "missed_abnormal_beats": 0,
+        "unmatched_alert_indications": 0,
+        "predicted_q": 2078,
+        "reference_q": 2084,
+        "fp_s": 0,
+        "fp_v": 6,
+        "fp_f": 1,
+        "scored_pairs": 103
+      },
+      "metrics": {
+        "precision": 0.36363636363636365,
+        "recall": 1.0,
+        "specificity": 0.9292929292929293,
+        "fpr": 0.0707070707070707,
+        "fdr": 0.6363636363636364,
+        "false_positive_indications_per_hour": 13.956923076923077,
+        "end_to_end_alert_recall": 1.0
+      },
+      "matched_confusion": {
+        "N": {
+          "N": 92,
+          "S": 0,
+          "V": 6,
+          "F": 1,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "S": {
+          "N": 0,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "V": {
+          "N": 0,
+          "S": 0,
+          "V": 4,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "F": {
+          "N": 0,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "Q": {
+          "N": 5,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 2078,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 1
+        },
+        "UNMAPPED": {
+          "N": 0,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        }
+      },
+      "missed_by_class": {},
+      "extra_by_predicted_class": {},
+      "ignored_nonbeat_symbols": {
+        "+": 5
+      },
+      "unmapped_beat_symbols": {}
+    },
+    {
+      "record_id": "102",
+      "model": "mitbih_rr",
+      "duration_seconds": 1805.5555555555557,
+      "counts": {
+        "tp": 4,
+        "fp": 0,
+        "tn": 99,
+        "fn": 0,
+        "excluded_q_pairs": 2084,
+        "excluded_unmapped_pairs": 0,
+        "excluded_no_prediction_pairs": 0,
+        "detected_beats": 2187,
+        "classified_beats": 2186,
+        "unclassified_detections": 1,
+        "reference_beats": 2187,
+        "matched_beats": 2187,
+        "missed_beats": 0,
+        "extra_peaks": 0,
+        "reference_alert_beats": 4,
+        "missed_abnormal_beats": 0,
+        "unmatched_alert_indications": 0,
+        "predicted_q": 1960,
+        "reference_q": 2084,
+        "fp_s": 0,
+        "fp_v": 0,
+        "fp_f": 0,
+        "scored_pairs": 103
+      },
+      "metrics": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "specificity": 1.0,
+        "fpr": 0.0,
+        "fdr": 0.0,
+        "false_positive_indications_per_hour": 0.0,
+        "end_to_end_alert_recall": 1.0
+      },
+      "matched_confusion": {
+        "N": {
+          "N": 99,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "S": {
+          "N": 0,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "V": {
+          "N": 0,
+          "S": 0,
+          "V": 4,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "F": {
+          "N": 0,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "Q": {
+          "N": 123,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 1960,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 1
+        },
+        "UNMAPPED": {
+          "N": 0,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        }
+      },
+      "missed_by_class": {},
+      "extra_by_predicted_class": {},
+      "ignored_nonbeat_symbols": {
+        "+": 5
+      },
+      "unmapped_beat_symbols": {}
+    },
+    {
+      "record_id": "116",
+      "model": "mitbih",
+      "duration_seconds": 1805.5555555555557,
+      "counts": {
+        "tp": 107,
+        "fp": 2,
+        "tn": 2277,
+        "fn": 2,
+        "excluded_q_pairs": 0,
+        "excluded_unmapped_pairs": 0,
+        "excluded_no_prediction_pairs": 1,
+        "detected_beats": 2391,
+        "classified_beats": 2390,
+        "unclassified_detections": 1,
+        "reference_beats": 2412,
+        "matched_beats": 2389,
+        "missed_beats": 23,
+        "extra_peaks": 2,
+        "reference_alert_beats": 110,
+        "missed_abnormal_beats": 1,
+        "unmatched_alert_indications": 2,
+        "predicted_q": 0,
+        "reference_q": 0,
+        "fp_s": 0,
+        "fp_v": 1,
+        "fp_f": 1,
+        "scored_pairs": 2388
+      },
+      "metrics": {
+        "precision": 0.981651376146789,
+        "recall": 0.981651376146789,
+        "specificity": 0.9991224221149627,
+        "fpr": 0.0008775778850372971,
+        "fdr": 0.01834862385321101,
+        "false_positive_indications_per_hour": 3.9876923076923076,
+        "end_to_end_alert_recall": 0.9727272727272728
+      },
+      "matched_confusion": {
+        "N": {
+          "N": 2277,
+          "S": 0,
+          "V": 1,
+          "F": 1,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 1
+        },
+        "S": {
+          "N": 1,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "V": {
+          "N": 1,
+          "S": 0,
+          "V": 107,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "F": {
+          "N": 0,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "Q": {
+          "N": 0,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "UNMAPPED": {
+          "N": 0,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        }
+      },
+      "missed_by_class": {
+        "N": 22,
+        "V": 1
+      },
+      "extra_by_predicted_class": {
+        "V": 2
+      },
+      "ignored_nonbeat_symbols": {
+        "+": 1,
+        "~": 8
+      },
+      "unmapped_beat_symbols": {}
+    },
+    {
+      "record_id": "116",
+      "model": "mitbih_rr",
+      "duration_seconds": 1805.5555555555557,
+      "counts": {
+        "tp": 53,
+        "fp": 4,
+        "tn": 2275,
+        "fn": 1,
+        "excluded_q_pairs": 55,
+        "excluded_unmapped_pairs": 0,
+        "excluded_no_prediction_pairs": 1,
+        "detected_beats": 2391,
+        "classified_beats": 2390,
+        "unclassified_detections": 1,
+        "reference_beats": 2412,
+        "matched_beats": 2389,
+        "missed_beats": 23,
+        "extra_peaks": 2,
+        "reference_alert_beats": 110,
+        "missed_abnormal_beats": 1,
+        "unmatched_alert_indications": 1,
+        "predicted_q": 55,
+        "reference_q": 0,
+        "fp_s": 3,
+        "fp_v": 1,
+        "fp_f": 0,
+        "scored_pairs": 2333
+      },
+      "metrics": {
+        "precision": 0.9298245614035088,
+        "recall": 0.9814814814814815,
+        "specificity": 0.9982448442299254,
+        "fpr": 0.0017551557700745941,
+        "fdr": 0.07017543859649122,
+        "false_positive_indications_per_hour": 7.975384615384615,
+        "end_to_end_alert_recall": 0.4818181818181818
+      },
+      "matched_confusion": {
+        "N": {
+          "N": 2275,
+          "S": 3,
+          "V": 1,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 1
+        },
+        "S": {
+          "N": 1,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "V": {
+          "N": 0,
+          "S": 0,
+          "V": 53,
+          "F": 0,
+          "Q": 55,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "F": {
+          "N": 0,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "Q": {
+          "N": 0,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "UNMAPPED": {
+          "N": 0,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        }
+      },
+      "missed_by_class": {
+        "N": 22,
+        "V": 1
+      },
+      "extra_by_predicted_class": {
+        "V": 1,
+        "N": 1
+      },
+      "ignored_nonbeat_symbols": {
+        "+": 1,
+        "~": 8
+      },
+      "unmapped_beat_symbols": {}
+    },
+    {
+      "record_id": "118",
+      "model": "mitbih",
+      "duration_seconds": 1805.5555555555557,
+      "counts": {
+        "tp": 17,
+        "fp": 13,
+        "tn": 2152,
+        "fn": 95,
+        "excluded_q_pairs": 0,
+        "excluded_unmapped_pairs": 0,
+        "excluded_no_prediction_pairs": 0,
+        "detected_beats": 2277,
+        "classified_beats": 2277,
+        "unclassified_detections": 0,
+        "reference_beats": 2278,
+        "matched_beats": 2277,
+        "missed_beats": 1,
+        "extra_peaks": 0,
+        "reference_alert_beats": 112,
+        "missed_abnormal_beats": 0,
+        "unmatched_alert_indications": 0,
+        "predicted_q": 0,
+        "reference_q": 0,
+        "fp_s": 0,
+        "fp_v": 13,
+        "fp_f": 0,
+        "scored_pairs": 2277
+      },
+      "metrics": {
+        "precision": 0.5666666666666667,
+        "recall": 0.15178571428571427,
+        "specificity": 0.9939953810623556,
+        "fpr": 0.006004618937644342,
+        "fdr": 0.43333333333333335,
+        "false_positive_indications_per_hour": 25.919999999999998,
+        "end_to_end_alert_recall": 0.15178571428571427
+      },
+      "matched_confusion": {
+        "N": {
+          "N": 2152,
+          "S": 0,
+          "V": 13,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "S": {
+          "N": 90,
+          "S": 0,
+          "V": 5,
+          "F": 1,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "V": {
+          "N": 5,
+          "S": 0,
+          "V": 11,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "F": {
+          "N": 0,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "Q": {
+          "N": 0,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "UNMAPPED": {
+          "N": 0,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        }
+      },
+      "missed_by_class": {
+        "N": 1
+      },
+      "extra_by_predicted_class": {},
+      "ignored_nonbeat_symbols": {
+        "+": 1,
+        "x": 10,
+        "~": 12
+      },
+      "unmapped_beat_symbols": {}
+    },
+    {
+      "record_id": "118",
+      "model": "mitbih_rr",
+      "duration_seconds": 1805.5555555555557,
+      "counts": {
+        "tp": 17,
+        "fp": 3,
+        "tn": 2162,
+        "fn": 93,
+        "excluded_q_pairs": 2,
+        "excluded_unmapped_pairs": 0,
+        "excluded_no_prediction_pairs": 0,
+        "detected_beats": 2277,
+        "classified_beats": 2277,
+        "unclassified_detections": 0,
+        "reference_beats": 2278,
+        "matched_beats": 2277,
+        "missed_beats": 1,
+        "extra_peaks": 0,
+        "reference_alert_beats": 112,
+        "missed_abnormal_beats": 0,
+        "unmatched_alert_indications": 0,
+        "predicted_q": 2,
+        "reference_q": 0,
+        "fp_s": 0,
+        "fp_v": 3,
+        "fp_f": 0,
+        "scored_pairs": 2275
+      },
+      "metrics": {
+        "precision": 0.85,
+        "recall": 0.15454545454545454,
+        "specificity": 0.9986143187066975,
+        "fpr": 0.0013856812933025404,
+        "fdr": 0.15,
+        "false_positive_indications_per_hour": 5.981538461538461,
+        "end_to_end_alert_recall": 0.15178571428571427
+      },
+      "matched_confusion": {
+        "N": {
+          "N": 2162,
+          "S": 0,
+          "V": 3,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "S": {
+          "N": 92,
+          "S": 3,
+          "V": 1,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "V": {
+          "N": 1,
+          "S": 10,
+          "V": 3,
+          "F": 0,
+          "Q": 2,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "F": {
+          "N": 0,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "Q": {
+          "N": 0,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "UNMAPPED": {
+          "N": 0,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        }
+      },
+      "missed_by_class": {
+        "N": 1
+      },
+      "extra_by_predicted_class": {},
+      "ignored_nonbeat_symbols": {
+        "+": 1,
+        "x": 10,
+        "~": 12
+      },
+      "unmapped_beat_symbols": {}
+    },
+    {
+      "record_id": "203",
+      "model": "mitbih",
+      "duration_seconds": 1805.5555555555557,
+      "counts": {
+        "tp": 334,
+        "fp": 817,
+        "tn": 1673,
+        "fn": 62,
+        "excluded_q_pairs": 30,
+        "excluded_unmapped_pairs": 0,
+        "excluded_no_prediction_pairs": 0,
+        "detected_beats": 2933,
+        "classified_beats": 2932,
+        "unclassified_detections": 1,
+        "reference_beats": 2980,
+        "matched_beats": 2916,
+        "missed_beats": 64,
+        "extra_peaks": 17,
+        "reference_alert_beats": 447,
+        "missed_abnormal_beats": 51,
+        "unmatched_alert_indications": 5,
+        "predicted_q": 29,
+        "reference_q": 4,
+        "fp_s": 29,
+        "fp_v": 299,
+        "fp_f": 489,
+        "scored_pairs": 2886
+      },
+      "metrics": {
+        "precision": 0.2901824500434405,
+        "recall": 0.8434343434343434,
+        "specificity": 0.6718875502008033,
+        "fpr": 0.3281124497991968,
+        "fdr": 0.7098175499565595,
+        "false_positive_indications_per_hour": 1628.9723076923076,
+        "end_to_end_alert_recall": 0.7472035794183445
+      },
+      "matched_confusion": {
+        "N": {
+          "N": 1673,
+          "S": 29,
+          "V": 299,
+          "F": 489,
+          "Q": 29,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "S": {
+          "N": 2,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "V": {
+          "N": 59,
+          "S": 2,
+          "V": 331,
+          "F": 1,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "F": {
+          "N": 1,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "Q": {
+          "N": 1,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "UNMAPPED": {
+          "N": 0,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        }
+      },
+      "missed_by_class": {
+        "V": 51,
+        "N": 10,
+        "Q": 3
+      },
+      "extra_by_predicted_class": {
+        "N": 11,
+        "V": 5,
+        "NO_PREDICTION": 1
+      },
+      "ignored_nonbeat_symbols": {
+        "+": 45,
+        "~": 57,
+        "|": 26
+      },
+      "unmapped_beat_symbols": {}
+    },
+    {
+      "record_id": "203",
+      "model": "mitbih_rr",
+      "duration_seconds": 1805.5555555555557,
+      "counts": {
+        "tp": 376,
+        "fp": 588,
+        "tn": 1793,
+        "fn": 20,
+        "excluded_q_pairs": 139,
+        "excluded_unmapped_pairs": 0,
+        "excluded_no_prediction_pairs": 0,
+        "detected_beats": 2933,
+        "classified_beats": 2932,
+        "unclassified_detections": 1,
+        "reference_beats": 2980,
+        "matched_beats": 2916,
+        "missed_beats": 64,
+        "extra_peaks": 17,
+        "reference_alert_beats": 447,
+        "missed_abnormal_beats": 51,
+        "unmatched_alert_indications": 11,
+        "predicted_q": 138,
+        "reference_q": 4,
+        "fp_s": 185,
+        "fp_v": 44,
+        "fp_f": 359,
+        "scored_pairs": 2777
+      },
+      "metrics": {
+        "precision": 0.3900414937759336,
+        "recall": 0.9494949494949495,
+        "specificity": 0.753044939101218,
+        "fpr": 0.24695506089878203,
+        "fdr": 0.6099585062240664,
+        "false_positive_indications_per_hour": 1172.3815384615384,
+        "end_to_end_alert_recall": 0.8411633109619687
+      },
+      "matched_confusion": {
+        "N": {
+          "N": 1793,
+          "S": 185,
+          "V": 44,
+          "F": 359,
+          "Q": 138,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "S": {
+          "N": 2,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "V": {
+          "N": 18,
+          "S": 25,
+          "V": 340,
+          "F": 10,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "F": {
+          "N": 0,
+          "S": 1,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "Q": {
+          "N": 0,
+          "S": 0,
+          "V": 1,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "UNMAPPED": {
+          "N": 0,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        }
+      },
+      "missed_by_class": {
+        "V": 51,
+        "N": 10,
+        "Q": 3
+      },
+      "extra_by_predicted_class": {
+        "N": 5,
+        "S": 5,
+        "V": 6,
+        "NO_PREDICTION": 1
+      },
+      "ignored_nonbeat_symbols": {
+        "+": 45,
+        "~": 57,
+        "|": 26
+      },
+      "unmapped_beat_symbols": {}
+    },
+    {
+      "record_id": "208",
+      "model": "mitbih",
+      "duration_seconds": 1805.5555555555557,
+      "counts": {
+        "tp": 863,
+        "fp": 1,
+        "tn": 1570,
+        "fn": 287,
+        "excluded_q_pairs": 2,
+        "excluded_unmapped_pairs": 0,
+        "excluded_no_prediction_pairs": 2,
+        "detected_beats": 2731,
+        "classified_beats": 2729,
+        "unclassified_detections": 2,
+        "reference_beats": 2955,
+        "matched_beats": 2725,
+        "missed_beats": 230,
+        "extra_peaks": 6,
+        "reference_alert_beats": 1367,
+        "missed_abnormal_beats": 216,
+        "unmatched_alert_indications": 0,
+        "predicted_q": 0,
+        "reference_q": 2,
+        "fp_s": 0,
+        "fp_v": 0,
+        "fp_f": 1,
+        "scored_pairs": 2721
+      },
+      "metrics": {
+        "precision": 0.9988425925925926,
+        "recall": 0.7504347826086957,
+        "specificity": 0.9993634627625716,
+        "fpr": 0.0006365372374283895,
+        "fdr": 0.0011574074074074073,
+        "false_positive_indications_per_hour": 1.9938461538461538,
+        "end_to_end_alert_recall": 0.6313094367227505
+      },
+      "matched_confusion": {
+        "N": {
+          "N": 1570,
+          "S": 0,
+          "V": 0,
+          "F": 1,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 1
+        },
+        "S": {
+          "N": 2,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "V": {
+          "N": 100,
+          "S": 0,
+          "V": 670,
+          "F": 8,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "F": {
+          "N": 185,
+          "S": 0,
+          "V": 29,
+          "F": 156,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 1
+        },
+        "Q": {
+          "N": 1,
+          "S": 0,
+          "V": 1,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "UNMAPPED": {
+          "N": 0,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        }
+      },
+      "missed_by_class": {
+        "V": 214,
+        "N": 14,
+        "F": 2
+      },
+      "extra_by_predicted_class": {
+        "N": 6
+      },
+      "ignored_nonbeat_symbols": {
+        "+": 53,
+        "~": 24,
+        "|": 8
+      },
+      "unmapped_beat_symbols": {}
+    },
+    {
+      "record_id": "208",
+      "model": "mitbih_rr",
+      "duration_seconds": 1805.5555555555557,
+      "counts": {
+        "tp": 932,
+        "fp": 28,
+        "tn": 1542,
+        "fn": 217,
+        "excluded_q_pairs": 4,
+        "excluded_unmapped_pairs": 0,
+        "excluded_no_prediction_pairs": 2,
+        "detected_beats": 2731,
+        "classified_beats": 2729,
+        "unclassified_detections": 2,
+        "reference_beats": 2955,
+        "matched_beats": 2725,
+        "missed_beats": 230,
+        "extra_peaks": 6,
+        "reference_alert_beats": 1367,
+        "missed_abnormal_beats": 216,
+        "unmatched_alert_indications": 3,
+        "predicted_q": 2,
+        "reference_q": 2,
+        "fp_s": 23,
+        "fp_v": 4,
+        "fp_f": 1,
+        "scored_pairs": 2719
+      },
+      "metrics": {
+        "precision": 0.9708333333333333,
+        "recall": 0.8111401218450827,
+        "specificity": 0.9821656050955414,
+        "fpr": 0.017834394904458598,
+        "fdr": 0.029166666666666667,
+        "false_positive_indications_per_hour": 55.82769230769231,
+        "end_to_end_alert_recall": 0.681784930504755
+      },
+      "matched_confusion": {
+        "N": {
+          "N": 1542,
+          "S": 23,
+          "V": 4,
+          "F": 1,
+          "Q": 1,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 1
+        },
+        "S": {
+          "N": 2,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "V": {
+          "N": 23,
+          "S": 0,
+          "V": 753,
+          "F": 1,
+          "Q": 1,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "F": {
+          "N": 192,
+          "S": 1,
+          "V": 69,
+          "F": 108,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 1
+        },
+        "Q": {
+          "N": 1,
+          "S": 0,
+          "V": 1,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "UNMAPPED": {
+          "N": 0,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        }
+      },
+      "missed_by_class": {
+        "V": 214,
+        "N": 14,
+        "F": 2
+      },
+      "extra_by_predicted_class": {
+        "S": 3,
+        "N": 3
+      },
+      "ignored_nonbeat_symbols": {
+        "+": 53,
+        "~": 24,
+        "|": 8
+      },
+      "unmapped_beat_symbols": {}
+    },
+    {
+      "record_id": "214",
+      "model": "mitbih",
+      "duration_seconds": 1805.5555555555557,
+      "counts": {
+        "tp": 249,
+        "fp": 0,
+        "tn": 1997,
+        "fn": 3,
+        "excluded_q_pairs": 3,
+        "excluded_unmapped_pairs": 0,
+        "excluded_no_prediction_pairs": 1,
+        "detected_beats": 2253,
+        "classified_beats": 2252,
+        "unclassified_detections": 1,
+        "reference_beats": 2262,
+        "matched_beats": 2253,
+        "missed_beats": 9,
+        "extra_peaks": 0,
+        "reference_alert_beats": 257,
+        "missed_abnormal_beats": 3,
+        "unmatched_alert_indications": 0,
+        "predicted_q": 2,
+        "reference_q": 2,
+        "fp_s": 0,
+        "fp_v": 0,
+        "fp_f": 0,
+        "scored_pairs": 2249
+      },
+      "metrics": {
+        "precision": 1.0,
+        "recall": 0.9880952380952381,
+        "specificity": 1.0,
+        "fpr": 0.0,
+        "fdr": 0.0,
+        "false_positive_indications_per_hour": 0.0,
+        "end_to_end_alert_recall": 0.9688715953307393
+      },
+      "matched_confusion": {
+        "N": {
+          "N": 1997,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 1
+        },
+        "S": {
+          "N": 0,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "V": {
+          "N": 2,
+          "S": 3,
+          "V": 246,
+          "F": 0,
+          "Q": 2,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "F": {
+          "N": 1,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "Q": {
+          "N": 1,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "UNMAPPED": {
+          "N": 0,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        }
+      },
+      "missed_by_class": {
+        "N": 5,
+        "V": 3,
+        "Q": 1
+      },
+      "extra_by_predicted_class": {},
+      "ignored_nonbeat_symbols": {
+        "+": 25,
+        "~": 4,
+        "|": 5,
+        "\"": 1
+      },
+      "unmapped_beat_symbols": {}
+    },
+    {
+      "record_id": "214",
+      "model": "mitbih_rr",
+      "duration_seconds": 1805.5555555555557,
+      "counts": {
+        "tp": 252,
+        "fp": 289,
+        "tn": 1580,
+        "fn": 0,
+        "excluded_q_pairs": 131,
+        "excluded_unmapped_pairs": 0,
+        "excluded_no_prediction_pairs": 1,
+        "detected_beats": 2253,
+        "classified_beats": 2252,
+        "unclassified_detections": 1,
+        "reference_beats": 2262,
+        "matched_beats": 2253,
+        "missed_beats": 9,
+        "extra_peaks": 0,
+        "reference_alert_beats": 257,
+        "missed_abnormal_beats": 3,
+        "unmatched_alert_indications": 0,
+        "predicted_q": 130,
+        "reference_q": 2,
+        "fp_s": 0,
+        "fp_v": 279,
+        "fp_f": 10,
+        "scored_pairs": 2121
+      },
+      "metrics": {
+        "precision": 0.4658040665434381,
+        "recall": 1.0,
+        "specificity": 0.8453718566078117,
+        "fpr": 0.15462814339218833,
+        "fdr": 0.5341959334565619,
+        "false_positive_indications_per_hour": 576.2215384615384,
+        "end_to_end_alert_recall": 0.980544747081712
+      },
+      "matched_confusion": {
+        "N": {
+          "N": 1580,
+          "S": 0,
+          "V": 279,
+          "F": 10,
+          "Q": 128,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 1
+        },
+        "S": {
+          "N": 0,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "V": {
+          "N": 0,
+          "S": 1,
+          "V": 250,
+          "F": 0,
+          "Q": 2,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "F": {
+          "N": 0,
+          "S": 0,
+          "V": 1,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "Q": {
+          "N": 0,
+          "S": 0,
+          "V": 1,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "UNMAPPED": {
+          "N": 0,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        }
+      },
+      "missed_by_class": {
+        "N": 5,
+        "V": 3,
+        "Q": 1
+      },
+      "extra_by_predicted_class": {},
+      "ignored_nonbeat_symbols": {
+        "+": 25,
+        "~": 4,
+        "|": 5,
+        "\"": 1
+      },
+      "unmapped_beat_symbols": {}
+    },
+    {
+      "record_id": "230",
+      "model": "mitbih",
+      "duration_seconds": 1805.5555555555557,
+      "counts": {
+        "tp": 1,
+        "fp": 197,
+        "tn": 2057,
+        "fn": 0,
+        "excluded_q_pairs": 0,
+        "excluded_unmapped_pairs": 0,
+        "excluded_no_prediction_pairs": 1,
+        "detected_beats": 2256,
+        "classified_beats": 2255,
+        "unclassified_detections": 1,
+        "reference_beats": 2256,
+        "matched_beats": 2256,
+        "missed_beats": 0,
+        "extra_peaks": 0,
+        "reference_alert_beats": 1,
+        "missed_abnormal_beats": 0,
+        "unmatched_alert_indications": 0,
+        "predicted_q": 0,
+        "reference_q": 0,
+        "fp_s": 196,
+        "fp_v": 1,
+        "fp_f": 0,
+        "scored_pairs": 2255
+      },
+      "metrics": {
+        "precision": 0.005050505050505051,
+        "recall": 1.0,
+        "specificity": 0.9125998225377108,
+        "fpr": 0.08740017746228926,
+        "fdr": 0.9949494949494949,
+        "false_positive_indications_per_hour": 392.7876923076923,
+        "end_to_end_alert_recall": 1.0
+      },
+      "matched_confusion": {
+        "N": {
+          "N": 2057,
+          "S": 196,
+          "V": 1,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 1
+        },
+        "S": {
+          "N": 0,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "V": {
+          "N": 0,
+          "S": 0,
+          "V": 1,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "F": {
+          "N": 0,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "Q": {
+          "N": 0,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "UNMAPPED": {
+          "N": 0,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        }
+      },
+      "missed_by_class": {},
+      "extra_by_predicted_class": {},
+      "ignored_nonbeat_symbols": {
+        "+": 207,
+        "~": 2,
+        "|": 1
+      },
+      "unmapped_beat_symbols": {}
+    },
+    {
+      "record_id": "230",
+      "model": "mitbih_rr",
+      "duration_seconds": 1805.5555555555557,
+      "counts": {
+        "tp": 1,
+        "fp": 15,
+        "tn": 2239,
+        "fn": 0,
+        "excluded_q_pairs": 0,
+        "excluded_unmapped_pairs": 0,
+        "excluded_no_prediction_pairs": 1,
+        "detected_beats": 2256,
+        "classified_beats": 2255,
+        "unclassified_detections": 1,
+        "reference_beats": 2256,
+        "matched_beats": 2256,
+        "missed_beats": 0,
+        "extra_peaks": 0,
+        "reference_alert_beats": 1,
+        "missed_abnormal_beats": 0,
+        "unmatched_alert_indications": 0,
+        "predicted_q": 0,
+        "reference_q": 0,
+        "fp_s": 14,
+        "fp_v": 1,
+        "fp_f": 0,
+        "scored_pairs": 2255
+      },
+      "metrics": {
+        "precision": 0.0625,
+        "recall": 1.0,
+        "specificity": 0.9933451641526175,
+        "fpr": 0.006654835847382431,
+        "fdr": 0.9375,
+        "false_positive_indications_per_hour": 29.907692307692308,
+        "end_to_end_alert_recall": 1.0
+      },
+      "matched_confusion": {
+        "N": {
+          "N": 2239,
+          "S": 14,
+          "V": 1,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 1
+        },
+        "S": {
+          "N": 0,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "V": {
+          "N": 0,
+          "S": 0,
+          "V": 1,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "F": {
+          "N": 0,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "Q": {
+          "N": 0,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        },
+        "UNMAPPED": {
+          "N": 0,
+          "S": 0,
+          "V": 0,
+          "F": 0,
+          "Q": 0,
+          "UNMAPPED": 0,
+          "NO_PREDICTION": 0
+        }
+      },
+      "missed_by_class": {},
+      "extra_by_predicted_class": {},
+      "ignored_nonbeat_symbols": {
+        "+": 207,
+        "~": 2,
+        "|": 1
+      },
+      "unmapped_beat_symbols": {}
+    }
+  ]
+}
